@@ -2,3 +2,7 @@
 __pycache__/
 *.py[cod]
 .DS_Store
+visualization/out/
+node_modules/
+dist/
+apps/user-portal/dev/.mock-worker.json

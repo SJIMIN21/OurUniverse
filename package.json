@@ -1,0 +1,13 @@
+{
+  "name": "ouruniverse-web",
+  "private": true,
+  "description": "Web workspace for apps/user-portal and apps/admin-portal. The engine is Python (see README.md).",
+  "scripts": {
+    "user": "pnpm --filter user-portal dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "engines": { "node": ">=20" },
+  "packageManager": "pnpm@10.28.0",
+  "pnpm": { "onlyBuiltDependencies": ["esbuild"] }
+}
