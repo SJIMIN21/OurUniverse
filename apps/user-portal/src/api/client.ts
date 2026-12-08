@@ -39,11 +39,30 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<{ d
   const json = await r.json().catch(() => null);
   if (!r.ok) {
     if (r.status === 401 && token) setToken(null);
-    throw new ApiError(r.status, json?.error?.code ?? "error", json?.error?.message ?? `Request failed (${r.status})`);
+    // Shared server: {code, message}. UI fixture server: {error: {code, message}}.
+    const e = json?.error ?? json;
+    throw new ApiError(r.status, e?.code ?? "error", e?.message ?? `Request failed (${r.status})`);
   }
-  const env = json as Envelope<T>;
-  note(env.provenance);
-  return { data: env.data, provenance: env.provenance };
+  return unwrap<T>(json);
+}
+/**
+ * Two response shapes are accepted (docs/portal/api-contract.md):
+ *  - shared FastAPI dev server: a resource is flat with `provenance`; a list is {items, provenance};
+ *  - UI fixture server (dev/fixture-server.ts): envelope {data, provenance, generated_at}.
+ */
+function unwrap<T>(json: any): { data: T; provenance: Provenance } {
+  let data: T, provenance: Provenance;
+  if (json && typeof json === "object" && "data" in json && "generated_at" in json) {
+    ({ data, provenance } = json as Envelope<T>);
+  } else if (json && Array.isArray(json.items)) {
+    data = json.items as T;
+    provenance = json.provenance ?? "live";
+  } else {
+    data = json as T;
+    provenance = json?.provenance ?? "live";
+  }
+  note(provenance);
+  return { data, provenance };
 }
 const get = <T,>(p: string) => req<T>("GET", p);
 

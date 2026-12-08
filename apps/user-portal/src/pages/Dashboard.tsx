@@ -25,12 +25,12 @@ function describe(w: Worker, t: (s: string) => string): { title: string; detail:
   if (!w.connected)
     return {
       title: t("Offline"),
-      detail: w.desired_state === "computing"
+      detail: w.desired_state === "started"
         ? `${t("Will start when")} ${w.name} ${t("comes online. Last seen")} ${ago(w.last_heartbeat)}.`
         : `${t("Open the UNIVERSE app on")} ${w.name}. ${t("Last seen")} ${ago(w.last_heartbeat)}.`,
       dot: "off",
     };
-  if (w.desired_state === "computing") {
+  if (w.desired_state === "started") {
     if (w.computing) return { title: t("Computing"), detail: t("Thank you. Your computer is helping build the universe."), dot: "on" };
     if (w.activity === "paused_by_rule") return { title: t("Paused"), detail: `${w.activity_reason ?? t("A rule in your settings")}. ${t("It will resume automatically.")}`, dot: "warn" };
     return { title: t("Starting…"), detail: t("Waiting for your computer to pick up a task."), dot: "warn" };
@@ -55,12 +55,12 @@ export default function Dashboard() {
   const w = list.find((x) => x.worker_id === selected) ?? list.find((x) => x.connected) ?? list[0] ?? null;
   const c = contrib.data;
 
-  const setState = async (state: "computing" | "stopped") => {
+  const setState = async (state: "started" | "stopped") => {
     if (!w) return;
     setBusy(true); setErr(null);
     try {
-      if (state === "computing" && !w.consent.granted) { setAskConsent(true); return; }
-      await api.command(w.worker_id, state === "computing" ? "start" : "stop");
+      if (state === "started" && !w.consent.granted) { setAskConsent(true); return; }
+      await api.command(w.worker_id, state === "started" ? "start" : "stop");
       await workers.reload();
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
@@ -99,10 +99,10 @@ export default function Dashboard() {
               <div className="row" style={{ gap: 10 }}><span className={`dot ${st!.dot}`} /><h2>{st!.title}</h2></div>
               <p className="muted" style={{ marginTop: 4 }}>{st!.detail}</p>
             </div>
-            {w.desired_state === "computing" ? (
+            {w.desired_state === "started" ? (
               <button className="btn large stop" disabled={busy} onClick={() => setState("stopped")}>{t("Stop Computing")}</button>
             ) : (
-              <button className="btn large" disabled={busy} onClick={() => setState("computing")}>{t("Start Computing")}</button>
+              <button className="btn large" disabled={busy} onClick={() => setState("started")}>{t("Start Computing")}</button>
             )}
           </div>
 

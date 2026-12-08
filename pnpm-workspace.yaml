@@ -1,2 +1,8 @@
 packages:
   - apps/*
+# The two portals use different React majors (user 18, admin 19). Do not hoist React types into the shared
+# virtual store, or react-router 6 type-checks against @types/react 19.
+hoistPattern:
+  - '*'
+  - '!@types/react'
+  - '!@types/react-dom'

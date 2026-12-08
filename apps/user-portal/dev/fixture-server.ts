@@ -554,7 +554,7 @@ route("POST", "/v1/me/workers/:id/commands", (req, res) => {
   const prior = w.commands.get(request_id);
   if (prior) return send(res, { command_id: prior });
   if (command === "start" && !w.consent.granted) throw new HttpError(409, "consent_required", "Allow this computer to be used before starting.");
-  w.desired_state = command === "start" ? "computing" : "stopped";
+  w.desired_state = command === "start" ? "started" : "stopped";
   const command_id = id("cmd");
   w.commands.set(request_id, command_id);
   send(res, { command_id }, 202);
@@ -687,7 +687,7 @@ route("POST", "/v1/worker/heartbeat", (req, res) => {
     w.current_work_id = null;
   }
   let assignment: WorkUnit | null = null;
-  const allowed = w.consent.granted && w.desired_state === "computing" && fx.status === "running";
+  const allowed = w.consent.granted && w.desired_state === "started" && fx.status === "running";
   if (allowed && !w.current_work_id && b.activity !== "paused_by_rule") {
     const n = [...work.values()].filter((x) => x.worker_id === w.worker_id).length;
     const kind: WorkKind = n % 5 === 4 ? "validation" : n % 2 ? "kick_drift" : "mass_assignment";

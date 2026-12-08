@@ -91,7 +91,7 @@ async function main() {
   for (;;) {
     let activity: WorkerActivity = "idle";
     let reason: string | null = null;
-    const desiredComputing = lastDesired === "computing";
+    const desiredComputing = lastDesired === "started";
     if (wu && settings) {
       if (settings.idle_only && flag("busy")) { activity = "paused_by_rule"; reason = "You are using this computer"; }
       else if (settings.battery_protection && flag("on-battery")) { activity = "paused_by_rule"; reason = "On battery power"; }
@@ -135,5 +135,5 @@ async function main() {
   }
 }
 
-let lastDesired: "computing" | "stopped" = "stopped";
+let lastDesired: "started" | "stopped" = "stopped";
 main();

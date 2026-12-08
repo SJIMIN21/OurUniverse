@@ -96,6 +96,13 @@ export default function Simulations() {
   const nav = useNavigate()
   const [creating, setCreating] = useState(false)
   const { data, updatedAt } = useApi('/v1/admin/simulations')
+  const me = useApi('/v1/admin/me', 0).data
+  const [devError, setDevError] = useState<unknown>(null)
+  const createMock = async () => {
+    setDevError(null)
+    try { nav(`/simulations/${(await api('/v1/admin/dev/mock-simulations', { method: 'POST', json: { steps: 4 } })).simulation_id}`) }
+    catch (e) { setDevError(e) }
+  }
   return (
     <>
       <div className="page-head">
@@ -104,8 +111,13 @@ export default function Simulations() {
           <p>Only options the current engine supports can be selected. A started simulation's physics never changes in place:
             restarts and branches create new versions.</p>
         </div>
-        <div className="row"><Updated at={updatedAt} /><button className="primary" onClick={() => setCreating(!creating)}>{creating ? 'Close' : 'New simulation'}</button></div>
+        <div className="row"><Updated at={updatedAt} />
+          {me?.dev_mock_compute && me.permissions.includes('sim:control') && (
+            <button onClick={createMock} title="DEV ONLY: work units are a hash stand-in, not physics. Everything it produces is labelled mock.">
+              Dev mock simulation</button>)}
+          <button className="primary" onClick={() => setCreating(!creating)}>{creating ? 'Close' : 'New simulation'}</button></div>
       </div>
+      <ErrorLine error={devError} />
       {creating && <Panel title="New simulation"><CreateForm onCreated={(id) => nav(`/simulations/${id}`)} /></Panel>}
       <Panel title="Simulations" className="mt">
         <Table rows={data?.items} onRow={(r) => nav(`/simulations/${r.id}`)} empty="No simulations yet."

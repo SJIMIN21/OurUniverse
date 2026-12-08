@@ -30,7 +30,7 @@ export default function Layout() {
         <NavLink to="/" className="brand">UNIVERSE</NavLink>
         <nav className="nav-links">
           {links.map((l) => (
-            <NavLink key={l.label} to={l.to} end={l.end} className={({ isActive }) => (isActive ? "active" : "")}>
+            <NavLink key={l.label} to={l.to} end={l.end} className={({ isActive }: { isActive: boolean }) => (isActive ? "active" : "")}>
               {l.label}
             </NavLink>
           ))}
@@ -49,7 +49,7 @@ export default function Layout() {
       <Outlet />
       <nav className="tabbar">
         {links.map((l) => (
-          <NavLink key={l.label} to={l.to} end={l.end} className={({ isActive }) => (isActive ? "active" : "")}>
+          <NavLink key={l.label} to={l.to} end={l.end} className={({ isActive }: { isActive: boolean }) => (isActive ? "active" : "")}>
             {l.short ?? l.label}
           </NavLink>
         ))}

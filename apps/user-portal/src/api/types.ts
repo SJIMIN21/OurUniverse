@@ -16,7 +16,8 @@
  * mock    = development fixture (fake accounts, workers, credits)
  * example = illustrative visualization, NOT output of the UNIVERSE engine
  */
-export type Provenance = "live" | "mock" | "example";
+/** mixed = a summary combining live and mock rows (e.g. live workers doing mock compute). */
+export type Provenance = "live" | "mock" | "example" | "mixed";
 
 export interface Envelope<T> {
   data: T;
@@ -78,7 +79,8 @@ export interface WorkUnit {
 // ---------------------------------------------------------------- workers
 
 export type WorkerActivity = "idle" | "computing" | "paused_by_rule" | "stopped";
-export type DesiredState = "computing" | "stopped";
+/** The owner's switch. Same values in the admin API. */
+export type DesiredState = "started" | "stopped";
 
 export interface WorkerHardware {
   os: "windows" | "macos" | "linux" | "other";
@@ -186,7 +188,7 @@ export interface Contribution {
 
 // ---------------------------------------------------------------- simulations
 
-export type SimulationStatus = "draft" | "running" | "paused" | "completed" | "cancelled";
+export type SimulationStatus = "draft" | "queued" | "running" | "paused" | "completed" | "cancelled" | "failed";
 
 export interface Simulation {
   simulation_id: string;

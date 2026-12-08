@@ -167,7 +167,7 @@ function ConnectStep({ onConnected }: { onConnected: (w: Worker) => void }) {
           : <button className="link" onClick={newCode}>{t("Get a new code")}</button>)}
       </div>
       {code && <a className="btn secondary" href={`universe://pair?code=${code.code}`}>{t("Open the UNIVERSE app")}</a>}
-      {code && <pre className="cmd">pnpm --filter user-portal mock-worker --code {code.code}</pre>}
+      {code && <pre className="cmd">cd apps/admin-portal && python -m dev_server.dev_worker --code {code.code}</pre>}
       {err && <p className="error">{err}</p>}
     </div>
   );

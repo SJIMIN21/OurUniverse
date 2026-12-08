@@ -4,14 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "concurrently -k -n fixtures,web -c yellow,cyan \"pnpm fixtures\" \"vite\"",
+    "dev": "vite",
     "web": "vite",
     "fixtures": "tsx watch dev/fixture-server.ts",
     "mock-worker": "tsx dev/mock-worker.ts",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p . && tsc -p dev",
-    "fetch-results": "bash dev/fetch-results.sh"
+    "fetch-results": "bash dev/fetch-results.sh",
+    "dev:fixtures": "concurrently -k -n fixtures,web -c yellow,cyan \"pnpm fixtures\" \"UNIVERSE_API=http://localhost:8787 vite\""
   },
   "dependencies": {
     "@react-three/drei": "^9.117.0",

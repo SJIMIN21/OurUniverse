@@ -4,6 +4,8 @@
   python -m dev_server.manage create-admin EMAIL ROLE[,ROLE...]   prints a generated password once
   UNIVERSE_ALLOW_MOCK=1 python -m dev_server.manage seed-fixtures  labeled mock data (provenance='mock')
   python -m dev_server.manage export-openapi PATH
+  python -m dev_server.manage ensure-dev-admins          DEV ONLY: admin@dev.local (all roles) + auditor@dev.local,
+                                                         passwords written once to dev_server/data/dev-admins.json
 """
 import json
 import secrets
@@ -28,6 +30,23 @@ def main(argv):
         with db.tx(conn):
             aid = create_account(conn, 'admin', email, email.split('@')[0], pw, roles)
         print(json.dumps({'account_id': aid, 'email': email, 'password': pw, 'roles': roles}))
+    elif cmd == 'ensure-dev-admins':
+        from pathlib import Path
+        out = Path(db.DEFAULT_DB).with_name('dev-admins.json')
+        creds = json.loads(out.read_text()) if out.exists() else []
+        have = {c['email'] for c in creds}
+        for email, roles in (('admin@dev.local', sorted(ROLE_PERMISSIONS)), ('auditor@dev.local', ['ledger_auditor', 'viewer'])):
+            if email in have and conn.execute('SELECT 1 FROM accounts WHERE email=?', (email,)).fetchone():
+                continue
+            pw = secrets.token_urlsafe(12)
+            with db.tx(conn):
+                conn.execute('DELETE FROM sessions WHERE account_id IN (SELECT id FROM accounts WHERE email=?)', (email,))
+                if conn.execute('SELECT 1 FROM accounts WHERE email=?', (email,)).fetchone():
+                    raise SystemExit(f'{email} exists but its password is not in {out}; reset the dev database')
+                aid = create_account(conn, 'admin', email, email.split('@')[0], pw, roles)
+            creds = [c for c in creds if c['email'] != email] + [{'email': email, 'password': pw, 'roles': roles, 'account_id': aid}]
+        out.write_text(json.dumps(creds, indent=1))
+        print(f'dev admin credentials: {out}')
     elif cmd == 'seed-fixtures':
         from .fixtures import seed
         print(seed(conn))

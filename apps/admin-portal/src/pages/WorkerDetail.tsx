@@ -56,7 +56,7 @@ export default function WorkerDetail({ me }: { me: any }) {
               <dt>Consent</dt><dd>{w.consent.granted ? `granted ${ago(w.consent.granted_at)}` : 'not granted'}</dd>
               <dt>Owner switch</dt><dd>{w.desired_state}</dd><dt>Activity</dt><dd>{w.activity}{w.activity_reason ? ` (${w.activity_reason})` : ''}</dd>
               <dt>Settings version</dt><dd>{w.consent.settings_version} · applied {w.consent.applied_settings_version ?? '—'}</dd>
-              {Object.entries(w.consent.limits).map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{String(v)}</dd></div>)}
+              {Object.entries(w.consent.limits).map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)}</dd></div>)}
             </dl>
           ) : <div className="muted">No settings recorded.</div>}
         </Panel>

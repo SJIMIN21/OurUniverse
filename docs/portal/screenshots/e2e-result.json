@@ -1,0 +1,61 @@
+{
+ "ok": true,
+ "at": "2026-12-08T05:18:35.794Z",
+ "steps": [
+  {
+   "step": "User signs up and gets a pairing code",
+   "ok": true,
+   "detail": "KMU-EX4"
+  },
+  {
+   "step": "Worker pairs; consent is not implied",
+   "ok": true,
+   "detail": "wkr_2db8e65f4b46fc09"
+  },
+  {
+   "step": "User grants consent and starts computing",
+   "ok": true,
+   "detail": "desired_state=started"
+  },
+  {
+   "step": "Admin portal shows the same worker, owner switch and consent",
+   "ok": true,
+   "detail": "usr_20d5b808992dddba"
+  },
+  {
+   "step": "Admin creates and starts a mock-compute simulation (labelled mock)",
+   "ok": true,
+   "detail": "sim_afd1957d1f46855d"
+  },
+  {
+   "step": "Worker leases a work unit; user portal shows it computing",
+   "ok": true,
+   "detail": "wu_44075ef3567d00ca077e57bc"
+  },
+  {
+   "step": "Server validator verifies submitted results",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "Approved credits match in both portals",
+   "ok": true,
+   "detail": "user 7 · admin 7 · entries 5/5"
+  },
+  {
+   "step": "User stop is reflected in the admin portal; no lease remains",
+   "ok": true,
+   "detail": "last assignment cancelled"
+  },
+  {
+   "step": "No credit accrues after stop",
+   "ok": true,
+   "detail": "10"
+  },
+  {
+   "step": "Phase 2A run is listed with ranges read from its checkpoints",
+   "ok": true,
+   "detail": "z 49.0 → 24.0, 20 steps"
+  }
+ ]
+}
