@@ -68,3 +68,11 @@ PASS No credit accrues after stop  · 9
 PASS Phase 2A run is listed with ranges read from its checkpoints  · z 49.0 → 24.0, 20 steps
 PASS Phase 2B loopback validation is served identically to both portals, not as a live Coordinator  · verdict pass, 6 cases, source feature/remote-pm@6fc4625
 PASS Admin Distributed PM page shows the global field stages and per-case reassignment and traffic
+
+## Explore playback stabilization (2026-12-08)
+
+Real-browser playback of all 33 snapshots of the visualization reference run, before and after the fix: details in
+[playback-stabilization.md](playback-stabilization.md), summaries in `playback/`. After: 33/33 snapshots in order, only
+262,144 particles ever drawn (no LOD flash), 0 frames where the HUD differs from the drawn frame, 0 density-map frames
+without a decoded image; served positions match the HDF5 to 3×10⁻⁸ box; smooth-mode interpolation exact at saved
+snapshots with no cross-box jumps over 32,313 face crossings.

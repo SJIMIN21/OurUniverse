@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { Provenance } from "../api/types";
@@ -7,6 +7,9 @@ import { api } from "../api/client";
 import { useApi } from "../lib/useApi";
 import { useAuth } from "../lib/auth";
 import { fmt, fmtZ, zOf } from "../lib/format";
+import { playbackLod } from "../lib/playback";
+import { usePlayback } from "../lib/usePlayback";
+import MapCanvas from "../components/MapCanvas";
 import UniverseView, { deviceLods, DENSITY_RANGE, DENSITY_STOPS, GROUP_COLORS, type ColorMode, type Highlight, type IdGroup } from "../components/UniverseView";
 import { PartitionLegend } from "../components/DistributedReportPanel";
 import { VizBadge } from "./Landing";
@@ -22,18 +25,16 @@ export default function Explore() {
   const sim = sims.data?.find((s) => s.simulation_id === simId) ?? sims.data?.[0] ?? null;
   const snaps = useApi(async () => (sim ? api.snapshots(sim.simulation_id) : { data: [], provenance: "mock" as Provenance }), [sim?.simulation_id]);
   const list = snaps.data ?? [];
-  const [idx, setIdx] = useState<number | null>(null);
-  const i = idx === null ? list.length - 1 : Math.max(0, Math.min(idx, list.length - 1));
-  const snap = list[i] ?? null;
   const [view, setView] = useState<View>("3d");
-  const [playing, setPlaying] = useState(false);
+  const [smooth, setSmooth] = useState(params.get("smooth") === "1");
   const [mine, setMine] = useState(params.get("mine") === "1");
-  const [prov, setProv] = useState<Provenance | null>(null);
-  const [loading, setLoading] = useState(false);
   const [colorMode, setColorMode] = useState<ColorMode>("density");
   const [spin, setSpin] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const lods = useMemo(() => deviceLods(2), []);
+  // One LOD for every frame: the device's top level, clamped to what the server has (no progressive refinement).
+  const lod = useMemo(() => playbackLod(list, lods[lods.length - 1]), [list, lods]);
+  const hudRoot = useRef<HTMLDivElement>(null);
 
   const distributed = sim?.mode === "distributed";
   const local = sim?.mode === "local_distributed";
@@ -51,48 +52,46 @@ export default function Explore() {
     [mine, myWork.data],
   );
 
+  // Playback walks the steps that have data for the current view.
+  const playable = useMemo(() => list.map((s, k) => ({ s, k })).filter(({ s }) => (view === "3d" ? s.lods.length > 0 : Boolean(s.density_image))).map(({ k }) => k), [list, view]);
+  const player = usePlayback({
+    list, playable, kind: view === "3d" ? "particles" : "map", lod, smooth: smooth && view === "3d",
+    holdMs: view === "map" ? 450 : 1400, resetKey: sim?.simulation_id ?? "", hudRoot, totalSteps: sim?.total_steps ?? null,
+  });
+  const i = Math.max(0, Math.min(player.target, list.length - 1));
+  // Panel text follows the frame on screen; the slider follows the request.
+  const snap = player.shown?.snapshot ?? list[i] ?? null;
+  const prov = player.shown?.kind === "particles" ? player.shown.provenance : null;
+  const shownCount = player.shown?.kind === "particles" ? player.shown.ids.length : null;
   const has3d = (snap?.lods.length ?? 0) > 0;
-  const hasMap = Boolean(snap?.density_image);
+  const hasMap = Boolean(list[i]?.density_image);
   const anyMap = list.some((s) => s.density_image);
   useEffect(() => {
-    setIdx(null); setPlaying(false); setView("3d");
+    setView("3d");
     setColorMode(sim?.partition ? "group" : "density");
   }, [sim?.simulation_id]); // eslint-disable-line react-hooks/exhaustive-deps
   const roleOf = (k: number) => (list.length > 1 && k === 0 ? t("Initial") : k === list.length - 1 ? (sim?.status === "completed" ? t("Final") : t("Latest")) : `${t("Step")} ${list[k].step}`);
 
-  // Playback walks the steps that have data for the current view.
-  const playable = useMemo(() => list.map((s, k) => ({ s, k })).filter(({ s }) => (view === "3d" ? s.lods.length > 0 : Boolean(s.density_image))).map(({ k }) => k), [list, view]);
-  useEffect(() => {
-    if (!playing) return;
-    const h = setInterval(() => {
-      setIdx((cur) => {
-        const c = cur ?? list.length - 1;
-        const next = playable.find((k) => k > c);
-        if (next === undefined) { setPlaying(false); return c; }
-        return next;
-      });
-    }, view === "map" ? 450 : 1400);
-    return () => clearInterval(h);
-  }, [playing, playable, list.length, view]);
-  const play = () => {
-    if (!playing && playable.length && i >= playable[playable.length - 1]) setIdx(playable[0]);
-    setPlaying(!playing);
-  };
+  const playing = player.playing;
+  const loading = player.pending;
 
-  // Show the 3D cloud of the nearest step that has particles, so the canvas keeps its last image.
-  const snap3d = has3d ? snap : null;
-
+  // HUD values (redshift, a, step, age) are written by the renderer in the animation frame that draws the data
+  // they describe; React only lays out empty [data-hud] slots, so it can never show a newer snapshot's numbers.
   return (
-    <div className="explore">
+    <div className="explore" ref={hudRoot} data-interpolated="0">
       {view === "3d" && (
-        <UniverseView snapshotId={snap3d?.snapshot_id ?? null} lods={lods} interactive autoRotate={spin} highlight={highlight}
-          colorMode={colorMode} groups={groups} resetKey={resetKey} onProvenance={setProv} onLoading={setLoading} />
+        <UniverseView snapshotId={null} lods={lods} interactive autoRotate={spin} highlight={highlight}
+          colorMode={colorMode} groups={groups} resetKey={resetKey} player={player.handle} />
       )}
       {snap && (
         <div className="explore-hud num" aria-live="polite">
-          <div className="hud-z">z = {fmtZ(zOf(snap.a))}</div>
-          <div>{list.length > 1 && list.length <= 6 && <>{roleOf(i)} · </>}a = {snap.a.toFixed(4)} · {t("step")} {snap.step}{sim?.total_steps ? `/${sim.total_steps}` : ""}</div>
-          <div>{t("cosmic age")} ≈ {ageGyr(zOf(snap.a))} Gyr</div>
+          <div className="hud-z" data-hud="z" />
+          <div>{list.length > 1 && list.length <= 6 && <>{roleOf(i)} · </>}a = <span data-hud="a" /> · {t("step")} <span data-hud="step" /></div>
+          <div>{t("cosmic age")} ≈ <span data-hud="age" /> Gyr</div>
+          <div className="hud-interp" role="note">
+            <strong>{t("Visualization interpolation")}</strong>
+            <div data-hud="label" />
+          </div>
           {view === "3d" && has3d && colorMode === "density" && (
             <div className="hud-legend">
               <div className="hud-bar" style={{ background: `linear-gradient(to right, ${DENSITY_STOPS.map(([p, r, g, b]) => `rgb(${r * 255},${g * 255},${b * 255}) ${p * 100}%`).join(",")})` }} />
@@ -118,6 +117,10 @@ export default function Explore() {
                   {colorMode === "density" ? t("Plain colour") : t("Colour by density")}
                 </button>
               )}
+              <div className="segmented" role="radiogroup" aria-label={t("Playback")}>
+                <button role="radio" aria-checked={!smooth} className={!smooth ? "active" : ""} onClick={() => setSmooth(false)} title={t("Show only the saved engine snapshots")}>{t("Saved steps")}</button>
+                <button role="radio" aria-checked={smooth} className={smooth ? "active" : ""} onClick={() => setSmooth(true)} title={t("Blend positions between saved snapshots for viewing; frames in between are not computed by the engine")}>{t("Smooth")}</button>
+              </div>
               <button className="btn small secondary" onClick={() => setSpin(!spin)} aria-pressed={spin}>{spin ? t("Stop rotation") : t("Rotate")}</button>
               <button className="btn small secondary" onClick={() => setResetKey(resetKey + 1)}>{t("Reset view")}</button>
             </div>
@@ -132,8 +135,8 @@ export default function Explore() {
       )}
       {view === "map" && (
         <div className="explore-map">
-          {hasMap ? (
-            <img src={snap!.density_image!} alt={`${t("Projected dark matter density")} z = ${fmtZ(zOf(snap!.a))}`} />
+          {hasMap || player.shown?.kind === "map" ? (
+            <MapCanvas player={player.handle} label={t("Projected dark matter density")} />
           ) : <p className="faint">{t("No density map for this step.")}</p>}
         </div>
       )}
@@ -162,7 +165,7 @@ export default function Explore() {
         {list.length > 1 && list.length <= 6 && (
           <div className="snap-chips" role="group" aria-label={t("Saved snapshots")}>
             {list.map((s, k) => (
-              <button key={s.snapshot_id} className={`btn small ${k === i ? "" : "secondary"}`} onClick={() => { setPlaying(false); setIdx(k); }} aria-pressed={k === i}>
+              <button key={s.snapshot_id} className={`btn small ${k === i ? "" : "secondary"}`} onClick={() => player.seek(k)} aria-pressed={k === i}>
                 {roleOf(k)} · z = {fmtZ(zOf(s.a))}
               </button>
             ))}
@@ -179,9 +182,10 @@ export default function Explore() {
         {sim && snap && (
           <div className="faint num" style={{ fontSize: 13 }}>
             {fmt(sim.box_mpc_h)} Mpc/h {t("box")} · {sim.particles_per_side}³ {t("particles")}
-            {view === "3d" && has3d && <> · {fmt(snap.lods[Math.min(lods[lods.length - 1], snap.lods.length - 1)].particle_count)} {t("shown")}</>}
+            {view === "3d" && has3d && shownCount !== null && <> · {fmt(shownCount)} {t("shown")}</>}
             {loading && view === "3d" && <span> · {t("loading…")}</span>}
             <br />{t("Step")} {snap.step}{sim.total_steps ? ` / ${sim.total_steps}` : ""} · a = {snap.a.toFixed(3)}
+            {player.error && <><br /><span style={{ color: "var(--danger, #e5484d)" }}>{t("Couldn't load this step.")}</span></>}
           </div>
         )}
 
@@ -214,22 +218,14 @@ export default function Explore() {
 
       {list.length > 0 && (
         <div className="explore-time">
-          <button className="play" onClick={play} disabled={playable.length < 2} aria-label={playing ? t("Pause") : t("Play")}>{playing ? "❚❚" : "▶"}</button>
-          <input type="range" min={0} max={list.length - 1} step={1} value={i} onChange={(e) => { setPlaying(false); setIdx(Number(e.target.value)); }} aria-label={t("Time")} />
+          <button className="play" onClick={player.play} disabled={playable.length < 2} aria-label={playing ? t("Pause") : t("Play")}>{playing ? "❚❚" : "▶"}</button>
+          <input type="range" min={0} max={list.length - 1} step={1} value={i} onChange={(e) => player.seek(Number(e.target.value))} aria-label={t("Time")} />
           <div className="num" style={{ minWidth: 92, textAlign: "right" }}>
-            <div style={{ fontWeight: 600 }}>z = {snap ? fmtZ(zOf(snap.a)) : "—"}</div>
-            <div className="faint" style={{ fontSize: 11 }}>{snap ? `${t("age")} ≈ ${ageGyr(zOf(snap.a))} Gyr` : ""}</div>
+            <div style={{ fontWeight: 600 }} data-hud="z" />
+            <div className="faint" style={{ fontSize: 11 }}>{t("age")} ≈ <span data-hud="age" /> Gyr</div>
           </div>
         </div>
       )}
     </div>
   );
-}
-
-/** Cosmic age at redshift z for flat ΛCDM with the engine's parameters (Ωm = 0.315, h = 0.674). */
-function ageGyr(z: number) {
-  const om = 0.315, ol = 1 - om, h0 = 67.4;
-  const a = 1 / (1 + z);
-  const age = (2 / (3 * Math.sqrt(ol))) * Math.asinh(Math.sqrt(ol / om) * a ** 1.5) * (977.8 / h0);
-  return age < 1 ? age.toFixed(2) : age.toFixed(1);
 }

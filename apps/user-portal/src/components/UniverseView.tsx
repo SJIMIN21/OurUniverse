@@ -4,6 +4,8 @@ import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import type { Provenance } from "../api/types";
 import { api } from "../api/client";
+import { hudFor, interpolate, localDensity, recordApplied, writeHud, type ParticleFrame } from "../lib/playback";
+import type { PlayerHandle } from "../lib/usePlayback";
 
 /** Particles to highlight, by immutable particle id ranges [start, end). */
 export interface Highlight {
@@ -60,6 +62,8 @@ interface Props {
   resetKey?: number;
   onProvenance?: (p: Provenance) => void;
   onLoading?: (loading: boolean) => void;
+  /** Explore playback: draw the frames this player commits instead of loading `snapshotId`. */
+  player?: PlayerHandle;
 }
 
 /** Pick LODs suitable for the device: phones get fewer particles. */
@@ -98,35 +102,10 @@ function ramp(t: number): [number, number, number] {
   return [l[1], l[2], l[3]];
 }
 
-/**
- * Local density at each particle: cloud-in-cell deposit of the shown particles on a
- * periodic grid scaled to the particle count, interpolated back with the same weights.
- * This is a display estimate, not an engine diagnostic.
- */
-function localDensity(pos: Float32Array): Float32Array {
-  const n = pos.length / 3;
-  const g = Math.max(12, Math.min(64, Math.round(Math.cbrt(n) * 0.6)));
-  const grid = new Float32Array(g * g * g);
-  const visit = (i: number, fn: (cell: number, w: number) => void) => {
-    const ux = pos[3 * i] * g - 0.5, uy = pos[3 * i + 1] * g - 0.5, uz = pos[3 * i + 2] * g - 0.5;
-    const x0 = Math.floor(ux), y0 = Math.floor(uy), z0 = Math.floor(uz);
-    const fx = ux - x0, fy = uy - y0, fz = uz - z0;
-    for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) for (let dz = 0; dz < 2; dz++) {
-      const cx = (x0 + dx + g) % g, cy = (y0 + dy + g) % g, cz = (z0 + dz + g) % g;
-      fn(cx + g * (cy + g * cz), (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz));
-    }
-  };
-  for (let i = 0; i < n; i++) visit(i, (c, w) => { grid[c] += w; });
-  const mean = n / grid.length;
-  const out = new Float32Array(n);
-  for (let i = 0; i < n; i++) { let v = 0; visit(i, (c, w) => { v += w * grid[c]; }); out[i] = v / mean; }
-  return out;
-}
-
-function colorize(pos: Float32Array, ids: Uint32Array, out: Float32Array, hl: Highlight | null | undefined, mode: ColorMode, groups?: IdGroup[] | null) {
+function colorize(pos: Float32Array, ids: Uint32Array, out: Float32Array, hl: Highlight | null | undefined, mode: ColorMode, groups?: IdGroup[] | null, density?: Float32Array) {
   const n = pos.length / 3;
   const byGroup = mode === "group" && groups?.length ? groups.map((g) => ({ ranges: g.ranges, rgb: hexRgb(g.color) })) : null;
-  const rho = mode === "density" || byGroup ? localDensity(pos) : null;
+  const rho = mode === "density" || byGroup ? density ?? localDensity(pos) : null;
   const [lo, hi] = DENSITY_RANGE;
   for (let i = 0; i < n; i++) {
     let r: number, g: number, b: number, k: number;
@@ -243,6 +222,73 @@ function Particles({ cloud, highlight, size, mode, groups }: { cloud: Cloud | nu
   );
 }
 
+/**
+ * Draws whatever the player committed, in the animation frame it reads it, and writes the HUD in that same frame,
+ * so the redshift on screen always describes the particles on screen. Point size and the density grid depend only
+ * on the playback LOD, which is fixed for the whole playback.
+ */
+function PlayerParticles({ player, highlight, mode, groups }: { player: PlayerHandle; highlight?: Highlight | null; mode: ColorMode; groups?: IdGroup[] | null }) {
+  const geom = useMemo(() => new THREE.BufferGeometry(), []);
+  const tex = useDiscTexture();
+  const mat = useRef<THREE.PointsMaterial>(null);
+  const seen = useRef({ version: -1, colors: -1 });
+  const colorVersion = useRef(0);
+  const cache = useRef(new WeakMap<ParticleFrame, { v: number; c: Float32Array }>());
+  useEffect(() => { colorVersion.current++; }, [highlight, mode, groups]);
+  const colorsOf = (f: ParticleFrame) => {
+    const hit = cache.current.get(f);
+    if (hit && hit.v === colorVersion.current) return hit.c;
+    const c = new Float32Array(f.positions.length);
+    colorize(f.positions, f.ids, c, highlight, mode, groups, f.rho);
+    cache.current.set(f, { v: colorVersion.current, c });
+    return c;
+  };
+
+  useFrame(() => {
+    const st = player.stateRef.current;
+    const f = st.from;
+    if (!f || f.kind !== "particles") return;
+    if (st.version === seen.current.version && colorVersion.current === seen.current.colors) return;
+    seen.current = { version: st.version, colors: colorVersion.current };
+    const to = st.to && st.to.kind === "particles" && st.t > 0 && st.t < 1 ? st.to : null;
+    const n = f.ids.length;
+    let pa = geom.getAttribute("position") as THREE.BufferAttribute | undefined;
+    let ca = geom.getAttribute("color") as THREE.BufferAttribute | undefined;
+    if (!pa || pa.array.length !== 3 * n) {
+      pa = new THREE.BufferAttribute(new Float32Array(3 * n), 3);
+      ca = new THREE.BufferAttribute(new Float32Array(3 * n), 3);
+      geom.setAttribute("position", pa);
+      geom.setAttribute("color", ca);
+      geom.setDrawRange(0, n);
+      if (mat.current) mat.current.size = pointSize(n);
+    }
+    const p = pa.array as Float32Array, c = ca!.array as Float32Array;
+    const c0 = colorsOf(f);
+    if (to) {
+      // Visualization interpolation: minimum-image path between two saved snapshots, colours blended.
+      interpolate(f.positions, to.positions, st.t, p);
+      const c1 = colorsOf(to);
+      for (let i = 0; i < c.length; i++) c[i] = c0[i] + st.t * (c1[i] - c0[i]);
+    } else {
+      p.set(f.positions); // saved snapshot: the engine's coordinates, unchanged
+      c.set(c0);
+    }
+    pa.needsUpdate = true;
+    ca!.needsUpdate = true;
+    const h = hudFor(st, player.totalSteps);
+    if (h) {
+      writeHud(player.hudRoot.current, h);
+      recordApplied(st, "3d", h);
+    }
+  });
+
+  return (
+    <points geometry={geom} position={[-0.5, -0.5, -0.5]} frustumCulled={false}>
+      <pointsMaterial ref={mat} size={0.0085} sizeAttenuation vertexColors map={tex} transparent depthWrite={false} blending={THREE.AdditiveBlending} />
+    </points>
+  );
+}
+
 function BoxOutline() {
   const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), []);
   return (
@@ -257,14 +303,14 @@ function Spin({ speed = 0.035 }: { speed?: number }) {
   return null;
 }
 
-export default function UniverseView({ snapshotId, lods, interactive, autoRotate, highlight, colorMode = "density", groups, resetKey = 0, onProvenance, onLoading }: Props) {
+export default function UniverseView({ snapshotId, lods, interactive, autoRotate, highlight, colorMode = "density", groups, resetKey = 0, onProvenance, onLoading, player }: Props) {
   const [data, setData] = useState<Cloud | null>(null);
   const [failed, setFailed] = useState(false);
   const cache = useRef(new Map<string, Cloud>());
   const lodKey = lods.join(",");
 
   useEffect(() => {
-    if (!snapshotId) return;
+    if (!snapshotId || player) return;
     let cancelled = false;
     setFailed(false);
     onLoading?.(true);
@@ -302,7 +348,11 @@ export default function UniverseView({ snapshotId, lods, interactive, autoRotate
         gl={{ antialias: false, powerPreference: "high-performance" }}
       >
         <color attach="background" args={["#05060a"]} />
-        <Particles cloud={data} groups={groups} highlight={highlight} mode={colorMode} size={pointSize(data?.ids.length ?? 0)} />
+        {player ? (
+          <PlayerParticles player={player} groups={groups} highlight={highlight} mode={colorMode} />
+        ) : (
+          <Particles cloud={data} groups={groups} highlight={highlight} mode={colorMode} size={pointSize(data?.ids.length ?? 0)} />
+        )}
         {interactive && <BoxOutline />}
         {interactive ? (
           <OrbitControls key={resetKey} enableDamping dampingFactor={0.08} autoRotate={autoRotate} autoRotateSpeed={0.25} minDistance={0.15} maxDistance={4} />

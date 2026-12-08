@@ -14,6 +14,14 @@ export const KIND_LABEL: Record<WorkKind, string> = {
 
 export const zOf = (a: number) => 1 / a - 1;
 
+/** Cosmic age at redshift z for flat ΛCDM with the engine's parameters (Ωm = 0.315, h = 0.674). */
+export function ageGyr(z: number) {
+  const om = 0.315, ol = 1 - om, h0 = 67.4;
+  const a = 1 / (1 + z);
+  const age = (2 / (3 * Math.sqrt(ol))) * Math.asinh(Math.sqrt(ol / om) * a ** 1.5) * (977.8 / h0);
+  return age < 1 ? age.toFixed(2) : age.toFixed(1);
+}
+
 export const OS_LABEL: Record<WorkerHardware["os"], string> = { windows: "Windows", macos: "macOS", linux: "Linux", other: "Other" };
 
 export function ago(iso: string | null) {

@@ -235,6 +235,10 @@ details summary::-webkit-details-marker { display: none; }
 
 .explore-map { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px 20px 100px 340px; }
 .explore-map img { max-width: 100%; max-height: 100%; border-radius: var(--radius-sm); background: #fff; }
+/* Playback draws the density map on one canvas; its size is fixed by the (identical) PNG size. */
+.explore .explore-map canvas { position: static !important; max-width: 100%; max-height: 100%; border-radius: var(--radius-sm); background: #fff; }
+.hud-interp { display: none; margin-top: 8px; margin-left: auto; max-width: 250px; padding: 6px 8px; border: 1px dashed var(--line); border-radius: var(--radius-sm); font-size: 11px; color: var(--text-2); text-align: left; }
+.explore[data-interpolated="1"] .hud-interp { display: block; }
 .explore-note { position: absolute; left: 340px; right: 20px; top: 45%; text-align: center; color: var(--text-2); display: flex; flex-direction: column; align-items: center; gap: 12px; }
 @media (max-width: 760px) {
   .explore-map { padding: 42% 10px 90px; }
