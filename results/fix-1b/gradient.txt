@@ -1,0 +1,6 @@
+16 32 0.0001 relative signed work mismatch 0.003180505488518559
+16 32 1e-05 relative signed work mismatch 0.003180507264958443
+32 64 0.0001 relative signed work mismatch 0.0016504900197189531
+32 64 1e-05 relative signed work mismatch 0.0016504891878292849
+32 96 0.0001 relative signed work mismatch 0.0007788675087760932
+32 96 1e-05 relative signed work mismatch 0.0007788665183185994

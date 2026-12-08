@@ -33,7 +33,7 @@ def mesh_force_from_delta(delta, c):
     phi[k2 >= (np.pi*c.particles/c.box)**2] = 0
     return np.stack([np.fft.ifftn(-1j*k*phi).real for k in kd],axis=0)
 
-def force(x, c):
+def lattice_force(x, c):
     rho=density(x,c)
     g=mesh_force_from_delta(rho/rho.mean()-1,c).reshape(3,-1)
     return interpolate(x,g,c)
@@ -44,3 +44,8 @@ def interpolate(x,g,c):
         out+=w[:,None]*g[:,idx].T
     return out
 
+
+def force(x, c):
+    """Average two periodic CIC solves offset by half a mesh cell."""
+    offset = 0.5 * c.box / c.mesh
+    return 0.5 * (lattice_force(x, c) + lattice_force(x - offset, c))

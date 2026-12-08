@@ -6,14 +6,20 @@ from engine.initial import initial_state
 from engine.step import advance
 
 
-def energies(s,c):
-    rho=density(s.x,c)
+def potential(x,a,c):
+    rho=density(x,c)
     delta=rho/rho.mean()-1
     k2,_=wavevectors(c)
     active=(k2>0)&(k2<(np.pi*c.particles/c.box)**2)
     phi=np.zeros(k2.shape,complex)
     phi[active]=-1.5*c.omega_m*np.fft.fftn(delta)[active]/k2[active]
-    return .5*np.mean(np.sum(s.p**2,axis=1))/s.a**2,.5*np.mean(delta*np.fft.ifftn(phi).real)/s.a
+    return .5*np.mean(delta*np.fft.ifftn(phi).real)/a
+
+
+def energies(s,c):
+    kinetic = .5*np.mean(np.sum(s.p**2,axis=1))/s.a**2
+    offset = .5*c.box/c.mesh
+    return kinetic, .5*(potential(s.x,s.a,c)+potential(s.x-offset,s.a,c))
 
 
 if __name__=='__main__':

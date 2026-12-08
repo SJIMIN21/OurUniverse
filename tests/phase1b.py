@@ -4,6 +4,8 @@ from pathlib import Path
 from unittest.mock import patch
 import json
 import tempfile
+import h5py
+import dataclasses
 
 import matplotlib
 matplotlib.use("Agg")
@@ -18,7 +20,7 @@ from engine.model import Config, State, grid_positions, growth
 from engine.storage import load, save
 from tests.energy import energies
 
-OUT = Path("results/phase-1b")
+OUT = Path("results/fix-1b")
 
 
 def reference_growth(a, om):
@@ -112,7 +114,10 @@ def main():
     mass = abs(density(x,baseline).sum()/len(x)-1)
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder)/"checkpoint.h5"
-        save(path, initial, c, 1, grid)
+        # Construct the original inconsistent v1 fixture independently of the writer.
+        with h5py.File(path, "w") as f:
+            f.attrs.update(schema=1, config=json.dumps(dataclasses.asdict(c)), step=1, a=initial.a)
+            f["x"], f["p"], f["schedule"] = initial.x, initial.p, grid
         try:
             load(path)
         except (ValueError, OSError):

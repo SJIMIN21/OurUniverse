@@ -1,0 +1,4 @@
+16 32 10 normalized energy balance residual -0.01853086823641353
+16 32 20 normalized energy balance residual -0.01890820447870872
+32 64 10 normalized energy balance residual -0.008954540407838316
+32 64 20 normalized energy balance residual -0.009524186353792576
