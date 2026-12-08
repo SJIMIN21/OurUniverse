@@ -208,15 +208,8 @@ def status():
     perf = RESULTS / 'performance.json'
     run = RESULTS / 'run'
     return {
-        'phase': '1B',
-        'milestones': [
-            {'id': '1A', 'name': 'Reference direct-sum solver', 'state': 'done'},
-            {'id': '1B', 'name': 'Single-PC cosmological PM', 'state': 'done'},
-            {'id': '2', 'name': 'Distributed PM (two local workers)', 'state': 'not_started'},
-            {'id': '3', 'name': 'Global-Local split', 'state': 'not_started'},
-            {'id': '4', 'name': 'Verification and ledger fault injection', 'state': 'not_started'},
-            {'id': '5', 'name': 'Full local MVP', 'state': 'not_started'},
-        ],
+        'phase': curated().get('phase', '1B'),
+        'milestones': curated().get('milestones'),
         'current_build': {
             'engine_version': '1B', 'build_id': _git_commit(), 'validation': items, 'gates': g,
             'scientific_status': sci,
@@ -236,3 +229,26 @@ def sha256_file(path):
         for chunk in iter(lambda: f.read(1 << 20), b''):
             h.update(chunk)
     return h.hexdigest()
+
+
+# The user portal's engine summary is transcribed by hand from results/ at a recorded commit (see its "source").
+# Both portals read milestones from this one file until the engine publishes a machine-readable status
+# (docs/portal/coordinator-requirements.md).
+CURATED = ROOT / 'apps' / 'user-portal' / 'dev' / 'fixtures' / 'engine-status.json'
+
+
+def curated():
+    import json
+    try:
+        return json.loads(CURATED.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def public_status():
+    out = curated() or {'phase': None, 'milestones': [], 'current_build': None}
+    out['gates'] = gates()
+    out['provenance'] = 'live'
+    out['source_note'] = ('Engine checks transcribed from results/ at the commit named in current_build.source; '
+                          'phase gates read live from results/ on this branch.')
+    return out

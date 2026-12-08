@@ -48,7 +48,7 @@ export default function Overview() {
       {engine && (
         <div className="note">
           Engine phase <b>{engine.phase}</b> · scientific status <Status s={engine.current_build.scientific_status} /> ·{' '}
-          {engine.milestones.filter((m: any) => m.state !== 'done').map((m: any) => m.id).join(', ')} not started.
+          {engine.milestones.filter((m: any) => m.state !== 'done').map((m: any) => m.stage).join(', ')} not done.
           Distributed execution arrives with ROADMAP stage 2, so live worker and Work Unit counts stay at zero until then.
         </div>
       )}

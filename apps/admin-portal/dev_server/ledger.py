@@ -35,8 +35,10 @@ def _award(conn, v, wu, assignment_id, role):
                      'WHERE a.id = ?', (assignment_id,)).fetchone()
     if a is None or a['worker_id'] is None:
         return None  # server-run verification earns nothing
-    exists = conn.execute("SELECT 1 FROM ledger_entries WHERE work_unit_id=? AND reward_role=? AND assignment_id=? "
-                          "AND kind != 'correction'", (wu['id'], role, assignment_id)).fetchone()
+    # DESIGN.md: one award per (work id, reward role); a reversed award may be re-issued after recomputation.
+    exists = conn.execute("SELECT 1 FROM ledger_entries e WHERE e.work_unit_id=? AND e.reward_role=? AND e.kind != 'correction' "
+                          "AND NOT EXISTS (SELECT 1 FROM ledger_entries r WHERE r.reverses_entry_id = e.id)",
+                          (wu['id'], role)).fetchone()
     if exists:
         return None
     return _append(conn, dict(

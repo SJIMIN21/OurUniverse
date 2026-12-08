@@ -41,7 +41,8 @@ def admin_signout(request: Request, me=admin('read'), conn=Conn):
 @router.get('/me')
 def admin_me(me=admin('read')):
     from .auth import permissions
-    return {**me, 'permissions': sorted(permissions(me['roles']))}
+    from . import mock_compute
+    return {**me, 'permissions': sorted(permissions(me['roles'])), 'dev_mock_compute': mock_compute.enabled()}
 
 
 # ---------------------------------------------------------------- engine
@@ -191,6 +192,23 @@ def create_simulation(body: dict = Body(...), me=admin('sim:control'), conn=Conn
         audit.record(conn, me, 'simulation.create', 'simulation', sid, after={'name': name, 'version': vid, 'config': cfg},
                      reason=body.get('reason'), request=ctx)
     return {'simulation_id': sid, 'version_id': vid}
+
+
+@router.post('/dev/mock-simulations', status_code=201)
+def create_mock_simulation(body: dict = Body(default={}), me=admin('sim:control'), conn=Conn, ctx=Ctx):
+    """DEV ONLY (UNIVERSE_ALLOW_MOCK=1): a simulation whose work is the mock hash task, so the whole worker, verification
+    and ledger path can be exercised before Codex's Coordinator exists. Everything it produces is provenance='mock'."""
+    from . import mock_compute
+    if not mock_compute.enabled():
+        raise ApiError(403, 'mock_disabled', 'Mock compute is off. Start the dev server with UNIVERSE_ALLOW_MOCK=1.')
+    steps = body.get('steps', 4)
+    if not isinstance(steps, int) or not 1 <= steps <= 100:
+        raise ApiError(422, 'invalid_steps', 'steps must be an integer from 1 to 100.')
+    with tx(conn):
+        sid, vid, cfg = mock_compute.create_simulation(conn, me, body.get('name'), steps=steps)
+        audit.record(conn, me, 'simulation.create_mock', 'simulation', sid, after={'version': vid, 'config': cfg},
+                     reason=body.get('reason') or 'dev mock compute', request=ctx)
+    return {'simulation_id': sid, 'version_id': vid, 'provenance': 'mock'}
 
 
 @router.get('/simulations/{sid}')

@@ -233,8 +233,8 @@ def test_public_contract_shapes(env):
 
 
 def test_engine_status_reports_engine_results_without_relaxing(env):
-    c, _, _ = env
-    st = c.get('/v1/engine/status').json()
+    c, _, h = env
+    st = c.get('/v1/admin/engine/status', headers=h['view']).json()
     v = st['current_build']['validation']
     assert st['provenance'] == 'live' and v
     growth = [i for i in v if 'growth' in i['test']]

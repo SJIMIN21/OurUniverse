@@ -96,12 +96,13 @@ CREATE TABLE IF NOT EXISTS workers (
   id TEXT PRIMARY KEY,
   owner_id TEXT REFERENCES accounts(id),
   name TEXT,
-  os TEXT, arch TEXT, cpu_model TEXT, cpu_cores INTEGER, memory_gb REAL, gpu TEXT,
+  os TEXT, os_version TEXT, arch TEXT, cpu_model TEXT, cpu_cores INTEGER, memory_gb REAL, gpu TEXT,
   worker_version TEXT,
-  status TEXT NOT NULL CHECK (status IN ('pending_pairing', 'active', 'suspended', 'quarantined')),
+  status TEXT NOT NULL CHECK (status IN ('pending_pairing', 'active', 'suspended', 'quarantined', 'retired')),
   desired_state TEXT NOT NULL DEFAULT 'stopped' CHECK (desired_state IN ('started', 'stopped')),
   activity TEXT NOT NULL DEFAULT 'stopped' CHECK (activity IN ('idle', 'computing', 'paused_by_rule', 'stopped')),
   activity_reason TEXT,
+  usage_json TEXT,                     -- last usage the worker reported in its heartbeat
   last_heartbeat TEXT,
   token_hash TEXT,
   theoretical_gflops REAL,
@@ -265,6 +266,13 @@ WHEN NEW.kind != 'correction' AND NOT EXISTS (
   SELECT 1 FROM verifications v WHERE v.id = NEW.verification_id
     AND v.verdict = 'passed' AND v.decided_by = 'system' AND v.provenance = NEW.provenance)
 BEGIN SELECT RAISE(ABORT, 'credit requires a passed, system-decided verification of the same provenance'); END;
+-- DESIGN.md: unique (work id, reward role). A second award for the same work unit and role is refused unless the
+-- earlier award was reversed by an approved correction (retries, duplicate submissions and re-verification earn once).
+CREATE TRIGGER IF NOT EXISTS ledger_one_award_per_work_role BEFORE INSERT ON ledger_entries
+WHEN NEW.kind != 'correction' AND EXISTS (
+  SELECT 1 FROM ledger_entries e WHERE e.work_unit_id = NEW.work_unit_id AND e.reward_role = NEW.reward_role
+    AND e.kind != 'correction' AND NOT EXISTS (SELECT 1 FROM ledger_entries r WHERE r.reverses_entry_id = e.id))
+BEGIN SELECT RAISE(ABORT, 'work unit already credited for this reward role'); END;
 CREATE TRIGGER IF NOT EXISTS ledger_correction_approved BEFORE INSERT ON ledger_entries
 WHEN NEW.kind = 'correction' AND NOT EXISTS (
   SELECT 1 FROM correction_requests c WHERE c.id = NEW.correction_request_id

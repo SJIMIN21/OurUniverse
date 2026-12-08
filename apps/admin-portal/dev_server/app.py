@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from . import db
+from . import db, mock_compute
 from .db import now
 from .errors import ApiError, handler
 from .routes_admin import _counts, router as admin_router, sweep_expired_leases
@@ -21,6 +21,9 @@ async def _background(conn):
         await asyncio.sleep(15)
         try:
             sweep_expired_leases(conn)
+            if mock_compute.enabled():
+                with db.tx(conn):
+                    mock_compute.ensure_work(conn)
             tick += 1
             if tick % 4 == 0:
                 c = _counts(conn, 'live')
@@ -50,7 +53,7 @@ def create_app(db_path=None, background=True):
     app.state.conn = conn
     app.state.db_path = db_path
     app.add_exception_handler(ApiError, handler)
-    origins = os.environ.get('UNIVERSE_CORS', 'http://localhost:5173,http://localhost:5174').split(',')
+    origins = os.environ.get('UNIVERSE_CORS', 'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174').split(',')
     app.add_middleware(CORSMiddleware, allow_origins=origins, allow_methods=['*'], allow_headers=['*'])
 
     @app.middleware('http')
