@@ -1,6 +1,6 @@
-"""Format tests for visualization/export_snapshot.py (no physics, no engine import).
+"""Format tests for visualization/portal_export.py (no physics, no engine import).
 
-    python -m visualization.test_export_snapshot
+    python -m visualization.test_portal_export
 """
 import json
 import tempfile
@@ -9,7 +9,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-from visualization.export_snapshot import _canonical, _state_hash, export, read_checkpoint
+from visualization.portal_export import _canonical, _state_hash, export, read_checkpoint
 
 
 def write_v1(path, x, step, a, side, box=64.0):
@@ -73,7 +73,7 @@ def main():
             assert "hash" in str(e)
         else:
             raise AssertionError("tampered checkpoint accepted")
-    print("export_snapshot format tests: PASS (v1 ids, v2 hash verify + tamper reject, multi-snapshot id order, LOD prefix)")
+    print("portal_export format tests: PASS (v1 ids, v2 hash verify + tamper reject, multi-snapshot id order, LOD prefix)")
 
 
 if __name__ == "__main__":

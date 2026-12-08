@@ -4,7 +4,7 @@ import { api } from "../api/client";
 import { useApi } from "../lib/useApi";
 import { fmt, fmtZ, zOf } from "../lib/format";
 import { Bar } from "./Stat";
-import { ProvenanceBadge } from "./Provenance";
+import { ProvenanceBadge, SimulatedWorkerNotice } from "./Provenance";
 
 const PHASE: Record<StepPhase, string> = {
   deposit: "Mapping where matter is",
@@ -33,6 +33,7 @@ export default function SharedUniverse() {
         </div>
         <ProvenanceBadge p={prog.provenance ?? sim.provenance} />
       </div>
+      <SimulatedWorkerNotice p={prog.provenance ?? sim.provenance} compact />
       {p && (
         <>
           <div className="grid grid-2">

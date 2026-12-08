@@ -21,6 +21,19 @@ function inRanges(id: number, ranges: [number, number][]) {
   return false;
 }
 
+/** Particles coloured by group (e.g. which worker computed them), by id ranges [start, end). */
+export interface IdGroup {
+  label: string;
+  ranges: [number, number][];
+  /** CSS hex colour, validated as a categorical pair against the page background. */
+  color: string;
+}
+
+/** Validated (CVD ΔE ≥ 25, contrast ≥ 3:1 on #05060a) categorical colours for worker groups. */
+export const GROUP_COLORS = ["#338ced", "#e76624"];
+
+const hexRgb = (h: string): [number, number, number] => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255) as [number, number, number];
+
 interface Cloud { positions: Float32Array; ids: Uint32Array; provenance: Provenance }
 
 function sameOrder(a: Uint32Array, b: Uint32Array) {
@@ -41,6 +54,8 @@ interface Props {
   autoRotate?: boolean;
   highlight?: Highlight | null;
   colorMode?: ColorMode;
+  /** Id groups used when colorMode is "group". */
+  groups?: IdGroup[] | null;
   /** Increment to return the camera to its starting view. */
   resetKey?: number;
   onProvenance?: (p: Provenance) => void;
@@ -56,7 +71,7 @@ export function deviceLods(max = 2): number[] {
 
 const wrapD = (d: number) => d - Math.round(d);
 
-export type ColorMode = "density" | "plain";
+export type ColorMode = "density" | "plain" | "group";
 
 /** Fixed colour range in log10(local density / mean), shared by every snapshot so playback is comparable. */
 export const DENSITY_RANGE: [number, number] = [-1, 2];
@@ -108,13 +123,20 @@ function localDensity(pos: Float32Array): Float32Array {
   return out;
 }
 
-function colorize(pos: Float32Array, ids: Uint32Array, out: Float32Array, hl: Highlight | null | undefined, mode: ColorMode) {
+function colorize(pos: Float32Array, ids: Uint32Array, out: Float32Array, hl: Highlight | null | undefined, mode: ColorMode, groups?: IdGroup[] | null) {
   const n = pos.length / 3;
-  const rho = mode === "density" ? localDensity(pos) : null;
+  const byGroup = mode === "group" && groups?.length ? groups.map((g) => ({ ranges: g.ranges, rgb: hexRgb(g.color) })) : null;
+  const rho = mode === "density" || byGroup ? localDensity(pos) : null;
   const [lo, hi] = DENSITY_RANGE;
   for (let i = 0; i < n; i++) {
     let r: number, g: number, b: number, k: number;
-    if (rho) {
+    if (byGroup) {
+      // hue = group; brightness still follows local density so structure stays visible
+      const t = Math.max(0, Math.min(1, (Math.log10(Math.max(rho![i], 1e-3)) - lo) / (hi - lo)));
+      const grp = byGroup.find((x) => inRanges(ids[i], x.ranges));
+      [r, g, b] = grp ? grp.rgb : [0.4, 0.4, 0.45];
+      k = 0.35 + 0.75 * t;
+    } else if (rho) {
       const t = Math.max(0, Math.min(1, (Math.log10(Math.max(rho[i], 1e-3)) - lo) / (hi - lo)));
       [r, g, b] = ramp(t);
       k = 0.3 + 0.7 * t;
@@ -146,7 +168,7 @@ function useDiscTexture() {
   }, []);
 }
 
-function Particles({ cloud, highlight, size, mode }: { cloud: Cloud | null; highlight?: Highlight | null; size: number; mode: ColorMode }) {
+function Particles({ cloud, highlight, size, mode, groups }: { cloud: Cloud | null; highlight?: Highlight | null; size: number; mode: ColorMode; groups?: IdGroup[] | null }) {
   const geom = useMemo(() => new THREE.BufferGeometry(), []);
   const tex = useDiscTexture();
   const anim = useRef<{ from: Float32Array; to: Float32Array; t: number } | null>(null);
@@ -161,7 +183,7 @@ function Particles({ cloud, highlight, size, mode }: { cloud: Cloud | null; high
     const n = data.length / 3;
     const display = new Float32Array(data.length);
     const colors = new Float32Array(data.length);
-    colorize(data, cloud!.ids, colors, highlight, mode);
+    colorize(data, cloud!.ids, colors, highlight, mode, groups);
     // Animate only when both clouds hold the same particles in the same order.
     const prevIds = idsRef.current;
     idsRef.current = cloud!.ids;
@@ -188,9 +210,9 @@ function Particles({ cloud, highlight, size, mode }: { cloud: Cloud | null; high
     const target = anim.current?.to ?? shown.current;
     const attr = geom.getAttribute("color") as THREE.BufferAttribute | undefined;
     if (!target || !attr || !idsRef.current) return;
-    colorize(target, idsRef.current, attr.array as Float32Array, highlight, mode);
+    colorize(target, idsRef.current, attr.array as Float32Array, highlight, mode, groups);
     attr.needsUpdate = true;
-  }, [highlight, mode, geom]);
+  }, [highlight, mode, groups, geom]);
 
   useFrame((_, dt) => {
     const a = anim.current;
@@ -235,7 +257,7 @@ function Spin({ speed = 0.035 }: { speed?: number }) {
   return null;
 }
 
-export default function UniverseView({ snapshotId, lods, interactive, autoRotate, highlight, colorMode = "density", resetKey = 0, onProvenance, onLoading }: Props) {
+export default function UniverseView({ snapshotId, lods, interactive, autoRotate, highlight, colorMode = "density", groups, resetKey = 0, onProvenance, onLoading }: Props) {
   const [data, setData] = useState<Cloud | null>(null);
   const [failed, setFailed] = useState(false);
   const cache = useRef(new Map<string, Cloud>());
@@ -280,7 +302,7 @@ export default function UniverseView({ snapshotId, lods, interactive, autoRotate
         gl={{ antialias: false, powerPreference: "high-performance" }}
       >
         <color attach="background" args={["#05060a"]} />
-        <Particles cloud={data} highlight={highlight} mode={colorMode} size={pointSize(data?.ids.length ?? 0)} />
+        <Particles cloud={data} groups={groups} highlight={highlight} mode={colorMode} size={pointSize(data?.ids.length ?? 0)} />
         {interactive && <BoxOutline />}
         {interactive ? (
           <OrbitControls key={resetKey} enableDamping dampingFactor={0.08} autoRotate={autoRotate} autoRotateSpeed={0.25} minDistance={0.15} maxDistance={4} />

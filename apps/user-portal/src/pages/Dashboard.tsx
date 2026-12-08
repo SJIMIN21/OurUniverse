@@ -7,7 +7,7 @@ import { useApi } from "../lib/useApi";
 import { useAuth } from "../lib/auth";
 import { ago, fmt, fmtZ, KIND_LABEL, OS_LABEL, zOf } from "../lib/format";
 import { Bar, Stat } from "../components/Stat";
-import { ProvenanceBadge } from "../components/Provenance";
+import { ProvenanceBadge, SimulatedWorkerNotice } from "../components/Provenance";
 import SharedUniverse from "../components/SharedUniverse";
 
 export function MeTabs({ active }: { active: "overview" | "history" }) {
@@ -83,6 +83,8 @@ export default function Dashboard() {
         </div>
         <div className="row"><ProvenanceBadge p={workers.provenance} /><MeTabs active="overview" /></div>
       </div>
+
+      <SimulatedWorkerNotice p={workers.provenance} />
 
       {workers.loading && !workers.data ? null : !w ? (
         <div className="panel stack" style={{ alignItems: "flex-start" }}>

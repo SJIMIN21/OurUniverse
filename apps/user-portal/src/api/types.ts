@@ -201,9 +201,54 @@ export interface Simulation {
   box_mpc_h: number;
   particles_per_side: number;
   mesh: number;
-  /** "distributed" = computed by volunteers; "reference" = one-machine engine run. */
-  mode: "distributed" | "reference";
+  /**
+   * "distributed" = computed by volunteers (not live yet; fixture only);
+   * "reference" = one-machine engine run;
+   * "local_distributed" = one machine split into local worker processes (ROADMAP 2A), not remote participants.
+   */
+  mode: "distributed" | "reference" | "local_distributed";
+  /** How particles were divided among workers, when the run was split. */
+  partition: Partition | null;
   provenance: Provenance;
+}
+
+/** Contiguous global-ID ranges, one per worker: [start, end). */
+export interface Partition {
+  scheme: string; // e.g. "contiguous_id_ranges"
+  /** Where the split is defined, e.g. "distributed/local.py: np.array_split(ids, 2)". */
+  source: string;
+  /** "engine" = read from engine output; "portal" = reconstructed by the portal from the engine code. */
+  declared_by: "engine" | "portal";
+  workers: { worker: string; id_start: number; id_end: number }[];
+}
+
+/** Results of a split-vs-serial validation run (e.g. results/phase-2a). Engine output; read-only. */
+export interface DistributedReport {
+  simulation_id: string;
+  phase: string;
+  verdict: "pass" | "fail" | null;
+  source: string;
+  config: string;
+  workers: number;
+  transport: string;
+  checks: { name: string; description: string; measured: number | string; unit: string; tolerance: string | null; passed: boolean | null }[];
+  runs: {
+    name: string; description: string; accepted: number; retries: number; duplicate_rejections: number;
+    max_mass_error: number; max_errors: { position: number; momentum: number; power: number };
+    seconds_including_checkpoint: number | null;
+  }[];
+  performance: {
+    source: string;
+    wall_seconds: number | null;
+    serial_compute_seconds: number | null;
+    reduce_fft_seconds: number | null;
+    dispatch_seconds: number | null;
+    coordinator_peak_mib: number | null;
+    worker_peak_mib: number | null;
+    bytes_sent: number | null;
+    bytes_received: number | null;
+    caveats: string[];
+  } | null;
 }
 
 /** Where the shared universe is inside its current step (DESIGN "한 우주의 한 스텝"). */
