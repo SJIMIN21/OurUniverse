@@ -1,0 +1,107 @@
+{
+  "source": "results/phase-3e/comparison-16.json",
+  "source_blob": "a218bdc0283c355e2bf4f43401cef0428ba92ad3",
+  "normalization": "R / integral T da; not historical gate",
+  "series": {
+    "production": {
+      "initial_aW": -0.006612163703615956,
+      "raw": {
+        "samples": 9,
+        "integral_T_da": 3.861139814175285,
+        "residual": -0.09180231707984765,
+        "normalized": -0.023775962927531553,
+        "legacy": -0.01901893239037209
+      },
+      "shifted_initial_W_zero": {
+        "samples": 9,
+        "integral_T_da": 3.861139814175285,
+        "residual": -0.09180231707984676,
+        "normalized": -0.023775962927531324,
+        "legacy": -0.015926398857292214
+      },
+      "coarse_five_samples": {
+        "samples": 5,
+        "integral_T_da": 3.6047388441381143,
+        "residual": -0.3482032871170184,
+        "normalized": -0.0965959816154929,
+        "legacy": -0.07465975813075339
+      },
+      "gauge_error": 8.881784197001252e-16
+    },
+    "TSC-S": {
+      "initial_aW": -0.005599364568944371,
+      "raw": {
+        "samples": 9,
+        "integral_T_da": 2.4475822962009324,
+        "residual": -0.0546826230003008,
+        "normalized": -0.022341484936043873,
+        "legacy": -0.014145485396456863
+      },
+      "shifted_initial_W_zero": {
+        "samples": 9,
+        "integral_T_da": 2.4475822962009324,
+        "residual": -0.0546826230003008,
+        "normalized": -0.022341484936043873,
+        "legacy": -0.010659474229034764
+      },
+      "coarse_five_samples": {
+        "samples": 5,
+        "integral_T_da": 2.303500846971796,
+        "residual": -0.19876407222943726,
+        "normalized": -0.08628782250752562,
+        "legacy": -0.05853077953477899
+      },
+      "gauge_error": 0
+    },
+    "PCS-S": {
+      "initial_aW": -0.0055842677589669045,
+      "raw": {
+        "samples": 9,
+        "integral_T_da": 2.446078852309313,
+        "residual": -0.0547091085579301,
+        "normalized": -0.022366044539520836,
+        "legacy": -0.014347889696915262
+      },
+      "shifted_initial_W_zero": {
+        "samples": 9,
+        "integral_T_da": 2.446078852309313,
+        "residual": -0.0547091085579301,
+        "normalized": -0.022366044539520836,
+        "legacy": -0.010847791160310795
+      },
+      "coarse_five_samples": {
+        "samples": 5,
+        "integral_T_da": 2.302077724054877,
+        "residual": -0.19871023681236588,
+        "normalized": -0.08631777925480201,
+        "legacy": -0.05870307513381792
+      },
+      "gauge_error": 0
+    },
+    "GADGET-4": {
+      "initial_aW": 0.8471651854830787,
+      "raw": {
+        "samples": 9,
+        "integral_T_da": 5.736136699352917,
+        "residual": -0.09411279191196087,
+        "normalized": -0.01640699949193637,
+        "legacy": 0.017099518323594742
+      },
+      "shifted_initial_W_zero": {
+        "samples": 9,
+        "integral_T_da": 5.736136699352917,
+        "residual": -0.09411279191196087,
+        "normalized": -0.01640699949193637,
+        "legacy": 0.0005913792592783855
+      },
+      "coarse_five_samples": {
+        "samples": 5,
+        "integral_T_da": 5.3134336171963525,
+        "residual": -0.5168158740685254,
+        "normalized": -0.09726589458008975,
+        "legacy": 0.05901341086889069
+      },
+      "gauge_error": 0
+    }
+  }
+}
