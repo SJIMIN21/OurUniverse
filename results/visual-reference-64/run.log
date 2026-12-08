@@ -1,0 +1,36 @@
+step    0  a=0.02000  z= 49.000  initial.h5
+step    8  a=0.02260  z= 43.246  step-008.h5
+step   16  a=0.02554  z= 38.155  step-016.h5
+step   24  a=0.02886  z= 33.649  step-024.h5
+step   32  a=0.03261  z= 29.662  step-032.h5
+step   40  a=0.03685  z= 26.134  step-040.h5
+step   48  a=0.04165  z= 23.011  step-048.h5
+step   56  a=0.04706  z= 20.248  step-056.h5
+step   64  a=0.05318  z= 17.803  step-064.h5
+step   72  a=0.06010  z= 15.639  step-072.h5
+step   80  a=0.06791  z= 13.725  step-080.h5
+step   88  a=0.07675  z= 12.030  step-088.h5
+step   96  a=0.08672  z= 10.531  step-096.h5
+step  104  a=0.09800  z=  9.204  step-104.h5
+step  112  a=0.11075  z=  8.030  step-112.h5
+step  120  a=0.12515  z=  6.991  step-120.h5
+step  128  a=0.14142  z=  6.071  step-128.h5
+step  136  a=0.15981  z=  5.257  step-136.h5
+step  144  a=0.18059  z=  4.537  step-144.h5
+step  152  a=0.20408  z=  3.900  step-152.h5
+step  160  a=0.23061  z=  3.336  step-160.h5
+step  168  a=0.26060  z=  2.837  step-168.h5
+step  176  a=0.29449  z=  2.396  step-176.h5
+step  184  a=0.33279  z=  2.005  step-184.h5
+step  192  a=0.37606  z=  1.659  step-192.h5
+step  200  a=0.42496  z=  1.353  step-200.h5
+step  208  a=0.48022  z=  1.082  step-208.h5
+step  216  a=0.54267  z=  0.843  step-216.h5
+step  224  a=0.61324  z=  0.631  step-224.h5
+step  232  a=0.69298  z=  0.443  step-232.h5
+step  240  a=0.78309  z=  0.277  step-240.h5
+step  248  a=0.88493  z=  0.130  step-248.h5
+step  256  a=1.00000  z=  0.000  state.h5
+control 128: final rms dx 0.004336 Mpc/h, rms dp 0.00618
+control 512: final rms dx 0.001265 Mpc/h, rms dp 0.0017
+{"main_seconds": 395.8654968330011, "total_seconds": 1383.0321564170008, "peak_rss_mib": 1357.109375, "host": "Darwin arm64", "python": "3.12.13", "numpy": "2.5.1"}

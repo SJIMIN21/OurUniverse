@@ -1,0 +1,2 @@
+# HDF5 snapshots (~17 MB each) stay out of git; regenerate with python -m visualization.reference_run (docs/visual-reference-run.md)
+*.h5
