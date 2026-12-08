@@ -1,0 +1,50 @@
+[
+  {
+    "name": "CIC-S",
+    "observed_time_order": 1.9982972316151237,
+    "order_pass": true,
+    "li": -0.018799257152155583,
+    "momentum": 2.7902208000169597e-16,
+    "native_force_difference": 5.430369072288001e-16
+  },
+  {
+    "name": "CIC-V",
+    "observed_time_order": 1.2112489574142045,
+    "order_pass": false,
+    "li": 5.6023936204693395e-05,
+    "momentum": 0.0004992995242940084,
+    "native_force_difference": 0.0788570609858672
+  },
+  {
+    "name": "TSC-S",
+    "observed_time_order": 1.9983120363427298,
+    "order_pass": true,
+    "li": -0.00015350797295031167,
+    "momentum": 3.573435584509746e-16,
+    "native_force_difference": 0.05200808705426678
+  },
+  {
+    "name": "TSC-V",
+    "observed_time_order": 1.998312395517454,
+    "order_pass": true,
+    "li": 5.165512518008014e-05,
+    "momentum": 2.160705833663655e-05,
+    "native_force_difference": 0.05203491124407465
+  },
+  {
+    "name": "PCS-S",
+    "observed_time_order": 1.9983071840763964,
+    "order_pass": true,
+    "li": 6.269264788479168e-05,
+    "momentum": 2.9549533055092076e-16,
+    "native_force_difference": 0.051614398145958244
+  },
+  {
+    "name": "PCS-V",
+    "observed_time_order": 1.9983072258191241,
+    "order_pass": true,
+    "li": 5.3900341565773e-05,
+    "momentum": 1.105691084809605e-06,
+    "native_force_difference": 0.05168648482158532
+  }
+]

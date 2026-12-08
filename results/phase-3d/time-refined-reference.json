@@ -1,0 +1,26 @@
+[
+  {
+    "end": 0.04,
+    "comparison": "reference",
+    "power_error": 3.386148243478271e-05,
+    "position_rms": 4.562141959377736e-06
+  },
+  {
+    "end": 0.04,
+    "comparison": "selected",
+    "power_error": 0.00010217815194346613,
+    "position_rms": 1.3295981992800803e-05
+  },
+  {
+    "end": 1.0,
+    "comparison": "reference",
+    "power_error": 0.0003968471408426488,
+    "position_rms": 0.0006841469863321119
+  },
+  {
+    "end": 1.0,
+    "comparison": "selected",
+    "power_error": 0.0003767078520278133,
+    "position_rms": 0.0006925464917560064
+  }
+]

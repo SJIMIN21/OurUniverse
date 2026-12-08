@@ -1,0 +1,2 @@
+-r phase1b-requirements.txt
+finufft==2.6.0

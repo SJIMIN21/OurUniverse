@@ -1,0 +1,56 @@
+[
+  {
+    "order": 2,
+    "variational": false,
+    "li": -0.004955634165333425,
+    "spatial": -0.004990562951132758,
+    "quadrature": 5.661332562757984e-05,
+    "remainder": -2.1684539828247077e-05,
+    "denominator": 0.09276733223834252
+  },
+  {
+    "order": 2,
+    "variational": true,
+    "li": 3.603406922957392e-05,
+    "spatial": 0.0,
+    "quadrature": 5.689963114891929e-05,
+    "remainder": -2.0865561919345375e-05,
+    "denominator": 0.09305811901675302
+  },
+  {
+    "order": 3,
+    "variational": false,
+    "li": -0.0009465383687537607,
+    "spatial": -0.0009822743819804,
+    "quadrature": 5.687907414197348e-05,
+    "remainder": -2.1143060915334216e-05,
+    "denominator": 0.09279434074843046
+  },
+  {
+    "order": 3,
+    "variational": true,
+    "li": 3.466399399738958e-05,
+    "spatial": 0.0,
+    "quadrature": 5.635673890032406e-05,
+    "remainder": -2.1692744902934476e-05,
+    "denominator": 0.09286257450410905
+  },
+  {
+    "order": 4,
+    "variational": false,
+    "li": 5.155233581620083e-05,
+    "spatial": 1.553459663922282e-05,
+    "quadrature": 5.6807536562197776e-05,
+    "remainder": -2.0789797385219763e-05,
+    "denominator": 0.09306004334826731
+  },
+  {
+    "order": 4,
+    "variational": true,
+    "li": 3.602799183704382e-05,
+    "spatial": 0.0,
+    "quadrature": 5.6812942430166876e-05,
+    "remainder": -2.0784950593123053e-05,
+    "denominator": 0.0930591577240301
+  }
+]

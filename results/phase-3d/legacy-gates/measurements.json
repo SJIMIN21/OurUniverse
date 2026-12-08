@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "growth_ode": true,
+    "eds_growth": true,
+    "lcdm_growth": true,
+    "initial_power": true,
+    "power_growth": true,
+    "energy": true,
+    "periodicity_mass": true,
+    "time_order": true,
+    "checkpoint_semantics": true
+  },
+  "cases": {
+    "baseline": 1.983134597726954,
+    "particles": 1.9827180778961044,
+    "mesh": 1.982948277023158,
+    "time_half": 1.9831699055679712,
+    "time_quarter": 1.9831787340303295,
+    "cutoff": 1.9831345977276493
+  },
+  "expected_growth": 1.9993088538375106,
+  "eds": 1.9838435386601094,
+  "growth_ode_error": 7.094180576316944e-09,
+  "time_order": 1.9997545141750743,
+  "initial_power_ratio": [
+    1.006459167836141,
+    0.9841550834454009,
+    1.014431990265656
+  ],
+  "max_power_error": 0.016465720978163012,
+  "energy_residual": 0.000995416258817657,
+  "periodic_error": 1.9979813159834436e-17,
+  "mass_error": 0.0
+}
