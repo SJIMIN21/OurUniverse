@@ -1,7 +1,7 @@
 {
-  "phase": "Phase 2A",
-  "phase_title": "Many computers, one universe (local test)",
-  "summary": "The gravity engine passed all nine Phase 1B checks for the early, linear universe on one computer. The team is now splitting each time step across separate worker processes, the first step toward many computers computing one universe together.",
+  "phase": "Phase 2B",
+  "phase_title": "Many computers, one universe (network test)",
+  "summary": "The gravity engine passed all nine Phase 1B checks on one computer. In Phase 2A, separate worker processes computed one universe and matched the single-computer result exactly. In Phase 2B the same calculation ran across authenticated, encrypted network connections on one test machine, including dropped and stalled workers, and still matched exactly. Real multi-computer runs and the split into large-scale and local gravity come next.",
   "units": {
     "length": "Mpc/h",
     "time": "1/H0"
@@ -67,7 +67,8 @@
     "notes": [
       "Accepted scope: early linear regime (fundamental modes k ≈ 0.098 h/Mpc, a = 0.02–0.04). Late nonlinear structure, the full k range and cross-hardware reproducibility are not certified yet (results/fix-1b/report.md).",
       "The reference run shown in Explore (results/run) was computed before this fix (single CIC grid, checkpoint schema v1).",
-      "Initial conditions: CAMB linear spectrum (h = 0.674, Ωm = 0.315, Ωb = 0.049, As = 2.1e−9, ns = 0.965), seed 42."
+      "Initial conditions: CAMB linear spectrum (h = 0.674, Ωm = 0.315, Ωb = 0.049, As = 2.1e−9, ns = 0.965), seed 42.",
+      "Phase 2A (feature/distributed-pm @ 3891c9e) and Phase 2B loopback (feature/remote-pm @ 6fc4625) results are read from Codex's branches with git archive; see results/phase-2a/report.md and results/phase-2b/report.md. Phase 2B used one host; WAN, NAT and cross-hardware reproducibility are not measured yet."
     ],
     "validation": [
       {

@@ -592,6 +592,15 @@ def public_engine_status():
     return engine_status()
 
 
+@router.get('/engine/remote-validation')
+def public_remote_validation():
+    from . import remote_pm
+    rep = remote_pm.report()
+    if rep is None:
+        raise ApiError(404, 'not_found', 'No Phase 2B remote validation results on this server.')
+    return rep
+
+
 # ---------------------------------------------------------------- worker protocol (dev stand-in for Codex's Coordinator)
 
 worker_router = APIRouter(prefix='/v1/worker')

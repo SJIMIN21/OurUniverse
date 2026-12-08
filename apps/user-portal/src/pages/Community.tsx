@@ -6,6 +6,7 @@ import { Stat } from "../components/Stat";
 import { ProvenanceBadge } from "../components/Provenance";
 import EngineStatusPanel from "../components/EngineStatusPanel";
 import DistributedReportPanel from "../components/DistributedReportPanel";
+import RemoteValidationPanel from "../components/RemoteValidationPanel";
 import { Link, useLocation } from "react-router-dom";
 import { useEffect } from "react";
 
@@ -44,6 +45,7 @@ export default function Community() {
           ))}
         </>
       )}
+      <RemoteValidationPanel />
       <p className="faint" style={{ marginTop: 16 }}>
         {t("The global network map, regional statistics, shared goals and leaderboard are coming soon. Only aggregated, anonymous data will be shown.")}
       </p>

@@ -58,6 +58,15 @@ def admin_engine_status(me=admin('read')):
     return engine_status()
 
 
+@router.get('/engine/remote-validation')
+def admin_remote_validation(me=admin('read')):
+    from . import remote_pm
+    rep = remote_pm.report()
+    if rep is None:
+        raise ApiError(404, 'not_found', 'results/phase-2b is not present; run scripts/dev-portals.sh --fetch.')
+    return rep
+
+
 # ---------------------------------------------------------------- network overview
 
 

@@ -5,7 +5,8 @@
 // Scenario (docs/portal/integration-report.md): sign-up -> pair a worker -> consent + start in the user portal ->
 // the same worker in the admin portal -> admin creates and starts a DEV mock-compute simulation -> the dev worker
 // leases, computes the mock task and is verified -> credits compared in both portals -> user stops -> admin sees it.
-// Then the real Phase 2A initial and final snapshots are opened in the user portal's 3D view.
+// Then the real Phase 2A initial and final snapshots are opened in the user portal's 3D view, and the Phase 2B remote PM
+// validation (results/phase-2b) is checked to be identical in both portals.
 // The worker is apps/admin-portal/dev_server/dev_worker.py (mock compute only; no physics).
 import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
@@ -35,7 +36,8 @@ const admins = JSON.parse(fs.readFileSync(path.join(ROOT, "apps/admin-portal/dev
 const adminCred = admins.find((a) => a.email === "admin@dev.local");
 const email = `e2e-${Date.now()}@example.invalid`;
 
-const browser = await chromium.launch();
+// PW_CHANNEL=chrome uses an installed Google Chrome instead of a Playwright-downloaded Chromium.
+const browser = await chromium.launch(process.env.PW_CHANNEL ? { channel: process.env.PW_CHANNEL } : {});
 const ctxU = await browser.newContext({ viewport: { width: 1280, height: 860 }, deviceScaleFactor: 2 });
 const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
 const U = await ctxU.newPage(), A = await ctxA.newPage();
@@ -140,6 +142,20 @@ try {
   const p2aOpt = opts.find((o) => o.v === "sim_ref_phase-2a-run" || /phase-2a/.test(o.t ?? ""));
   if (p2aOpt) await U.selectOption("select", p2aOpt.v);
   await sleep(4000); await shot(U, "11-user-explore-phase2a");
+
+  // 9. Phase 2B remote PM validation (results/phase-2b from feature/remote-pm), same numbers in both portals
+  const rv = await json("/v1/engine/remote-validation");
+  const rvAdmin = await json("/v1/admin/engine/remote-validation", adminToken);
+  step("Phase 2B loopback validation is served identically to both portals, not as a live Coordinator",
+    rv.phase === "2B" && JSON.stringify(rv) === JSON.stringify(rvAdmin) && rv.live_coordinator.connected === false,
+    rv.phase ? `verdict ${rv.verdict}, ${rv.cases.length} cases, source ${rv.source.branch}@${(rv.source.commit ?? "").slice(0, 7)}` : "missing (run --fetch)");
+  await A.goto(ADMIN + "/distributed"); await A.waitForSelector("text=Acceptance checks");
+  step("Admin Distributed PM page shows the global field stages and per-case reassignment and traffic",
+    (await A.$$("ol.pipeline li.global")).length === 2 && (await A.textContent("main")).includes("Live Coordinator: not connected"));
+  await shot(A, "12-admin-distributed-pm");
+  await U.goto(USER + "/community"); await U.waitForSelector("text=Phase 2B");
+  await U.evaluate(() => [...document.querySelectorAll(".panel")].find((p) => p.textContent.includes("Workers over the network"))?.scrollIntoView());
+  await shot(U, "13-user-community-phase2b");
   fs.writeFileSync(path.join(OUT, "e2e-result.json"), JSON.stringify({ ok: true, at: new Date().toISOString(), steps: log }, null, 1));
 } catch (e) {
   fs.writeFileSync(path.join(OUT, "e2e-result.json"), JSON.stringify({ ok: false, error: String(e), steps: log }, null, 1));

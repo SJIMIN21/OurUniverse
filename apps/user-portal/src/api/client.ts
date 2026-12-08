@@ -1,5 +1,5 @@
 import type {
-  AuthSession, ComputeSettings, Contribution, DistributedReport, EngineStatus, Envelope, LedgerEntry, NetworkStats, PairingCode,
+  AuthSession, RemoteValidation, ComputeSettings, Contribution, DistributedReport, EngineStatus, Envelope, LedgerEntry, NetworkStats, PairingCode,
   Provenance, Simulation, SimulationProgress, Snapshot, User, Worker, WorkerCommandResponse, WorkerSettingsState, WorkUnit,
 } from "./types";
 
@@ -75,6 +75,8 @@ export const api = {
   snapshots: (simId: string) => get<Snapshot[]>(`/simulations/${simId}/snapshots`),
   /** Split-vs-serial validation and performance of a local distributed run (engine output). */
   distributedReport: (simId: string) => get<DistributedReport>(`/simulations/${simId}/distributed-report`),
+  /** Phase 2B remote PM loopback validation (engine output from results/phase-2b). */
+  remoteValidation: () => get<RemoteValidation>("/engine/remote-validation"),
   async particles(snapshotId: string, lod: number): Promise<{ positions: Float32Array; ids: Uint32Array; provenance: Provenance }> {
     const url = (field: string) => `/v1/snapshots/${snapshotId}/particles?lod=${lod}&field=${field}`;
     const [p, i] = await Promise.all([fetch(url("positions")), fetch(url("ids"))]);

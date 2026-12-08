@@ -104,3 +104,9 @@ label { display: flex; flex-direction: column; gap: 3px; color: var(--muted); fo
 .login { max-width: 360px; margin: 14vh auto; display: flex; flex-direction: column; gap: 10px; }
 .tabs { display: flex; gap: 4px; } .tabs button.on { border-color: var(--accent); color: #fff; }
 .mt { margin-top: 12px; } .mb { margin-bottom: 12px; }
+.pipeline { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.pipeline li.global { border-left: 2px solid var(--warn); padding-left: 6px; margin-left: -8px; }
+.bar .b-bad { background: var(--bad); }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+.sw.b-ok { background: var(--good); } .sw.b-run { background: var(--warn); } .sw.b-wait { background: #3a4757; } .sw.b-bad { background: var(--bad); }
+.mb { margin-bottom: 12px; }

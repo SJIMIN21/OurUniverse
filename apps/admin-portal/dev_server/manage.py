@@ -6,6 +6,8 @@
   python -m dev_server.manage export-openapi PATH
   python -m dev_server.manage ensure-dev-admins          DEV ONLY: admin@dev.local (all roles) + auditor@dev.local,
                                                          passwords written once to dev_server/data/dev-admins.json
+  python -m dev_server.manage ensure-dev-user            DEV ONLY: user@dev.local (participant account for the user portal),
+                                                         password written once to dev_server/data/dev-user.json
 """
 import json
 import secrets
@@ -47,6 +49,19 @@ def main(argv):
             creds = [c for c in creds if c['email'] != email] + [{'email': email, 'password': pw, 'roles': roles, 'account_id': aid}]
         out.write_text(json.dumps(creds, indent=1))
         print(f'dev admin credentials: {out}')
+    elif cmd == 'ensure-dev-user':
+        from pathlib import Path
+        out = Path(db.DEFAULT_DB).with_name('dev-user.json')
+        email = 'user@dev.local'
+        cred = json.loads(out.read_text()) if out.exists() else None
+        if not (cred and conn.execute("SELECT 1 FROM accounts WHERE email=? AND kind='user'", (email,)).fetchone()):
+            if conn.execute('SELECT 1 FROM accounts WHERE email=?', (email,)).fetchone():
+                raise SystemExit(f'{email} exists but its password is not in {out}; reset the dev database')
+            pw = secrets.token_urlsafe(12)
+            with db.tx(conn):
+                aid = create_account(conn, 'user', email, 'Dev Participant', pw)
+            out.write_text(json.dumps({'email': email, 'password': pw, 'account_id': aid, 'portal': 'http://localhost:5173/signin'}, indent=1))
+        print(f'dev user credentials: {out}')
     elif cmd == 'seed-fixtures':
         from .fixtures import seed
         print(seed(conn))

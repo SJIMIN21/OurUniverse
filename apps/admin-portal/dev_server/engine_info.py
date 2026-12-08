@@ -39,8 +39,12 @@ CAPABILITIES = {
         'hydro_solver': {'none': 'supported', 'finite_volume': 'planned:roadmap-7'},
         'initial_conditions': {'zeldovich_camb': 'supported', 'zeldovich_table_file': 'supported', '2lpt': 'planned'},
         'time_integration': {'kdk_log_a': 'supported', 'respa': 'planned:roadmap-3'},
-        'domain_decomposition': {'single': 'supported', 'particle_chunks': 'planned:roadmap-2', 'spatial_tiles': 'planned:roadmap-3'},
-        'execution': {'single_pc': 'supported', 'distributed': 'planned:roadmap-2'},
+        # 'validated:<phase>' = proven on a Codex branch (results/phase-2a, phase-2b) but not wired to portal-created
+        # simulations: no Coordinator API is connected, so it stays unselectable here.
+        'domain_decomposition': {'single': 'supported', 'particle_chunks': 'validated:phase-2a', 'spatial_tiles': 'planned:roadmap-3'},
+        'execution': {'single_pc': 'supported', 'local_processes': 'validated:phase-2a', 'remote_tls_workers': 'validated:phase-2b-loopback',
+                      'public_network': 'planned:roadmap-5'},
+        'force_field_reuse': {'off': 'supported', 'on': 'validated:phase-2b (not default)'},
     },
     'modules': {m: ('supported' if m == 'dark_matter_gravity' else 'planned') for m in MODULES},
     'module_requires': MODULE_REQUIRES,

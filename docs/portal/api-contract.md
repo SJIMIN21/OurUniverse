@@ -70,6 +70,7 @@ Codex가 계약을 정하면 포털이 그쪽 이름에 맞춘다. 기계 판독
 | `GET /snapshots/{id}/density.png`, `/checkpoint` | 엔진이 쓴 PNG, 원본 HDF5 |
 | `GET /simulations/{id}/distributed-report` | Phase 2A 분산 대 직렬 검증 (`DistributedReport` 타입) |
 | `GET /network/stats`, `GET /engine/status` | 네트워크 요약, 엔진 단계·검증(전사본 + 실시간 게이트) |
+| `GET /engine/remote-validation` | Phase 2B 원격 분산 PM loopback 검증(`RemoteValidation` 타입). `results/phase-2b`가 없으면 404. 아래 4절 참고 |
 
 시간·redshift 범위는 고정값이 아니다. `a_start`, `target_a`, `total_steps`는 체크포인트의 `schedule` 데이터셋에서,
 각 스냅샷의 `a`·`step`은 파일 메타데이터에서 읽는다. `time_*_h0inv`는 그 `a`와 설정의 `omega_m`으로 평탄 ΛCDM
@@ -84,7 +85,29 @@ Codex가 계약을 정하면 포털이 그쪽 이름에 맞춘다. 기계 판독
 | `GET /admin/me` | `dev_mock_compute: bool` 추가 |
 | `POST /admin/dev/mock-simulations` `{steps}` | **개발 전용.** `UNIVERSE_ALLOW_MOCK=1`이 아니면 403 `mock_disabled`. 권한 `sim:control`. 결과물 전부 `provenance=mock` |
 
+| `GET /admin/engine/remote-validation` | 공개 `/engine/remote-validation`과 **같은 본문**(권한 `read`). 관리자 Distributed PM 화면이 사용 |
+
 `/admin/engine/status`의 `milestones`는 공개 API와 같은 `{stage, title, state}` 형식으로 맞췄다.
+
+### Phase 2B 원격 검증 응답 (`remote_pm.py`)
+
+Codex의 `results/phase-2b`(`loopback.json`, `cli.json`, `phase2a-regression.txt`, `report.md`)를 그대로 읽는다. 판정 기준은
+report.md가 밝힌 값(x/p 1e-10, 셸 파워 상대 1e-9, 질량 상대 1e-12)이며 서버는 비교만 한다.
+
+| 필드 | 내용 |
+|---|---|
+| `verdict` | 모든 판정 가능한 check가 통과하면 `pass` |
+| `source` | `{branch, commit, location, files}`. `fetch-results.sh`가 쓰는 `SOURCE.json`에서 읽음 |
+| `scope` | `host`, `not_measured`(교차 하드웨어 재현성, WAN, NAT, 실제 배포) |
+| `pipeline` | 한 스텝의 작업 단계(`deposit-start → reduce+FFT → drift → deposit-end → reduce+FFT → finish → commit`), `global=true`는 전역 중력장 계산 |
+| `cases[]` | `normal/limited/disconnect/stall/duplicate/heartbeat`별 바이트, 실패 임대 바이트·시간, 재배정, heartbeat, 계산/전송+대기/reduce+FFT 시간, 최대 x/p/P 오차, 판정 |
+| `checks[]` | `{name, measured, tolerance, passed}` |
+| `phase2a_regression[]`, `cli`, `field_reuse` | Phase 2A 재실행, CLI 통합 지표, 장 재사용 절약량(기본 꺼짐) |
+| `caveats[]` | 시간 합산 겹침, 대역 제한은 측정이 아님, 프레임 바이트만, **기여도 회계에 쓰지 않음** |
+| `live_coordinator` | 항상 `{connected: false, note}`. 실제 Coordinator API가 생기기 전까지 실시간 상태로 보이지 않게 한다 |
+
+엔진 capabilities의 `execution`·`domain_decomposition`에 `validated:phase-2a`, `validated:phase-2b-loopback` 상태를 추가했다.
+`supported`가 아니므로 포털에서 새 시뮬레이션에 고를 수 없다(`test_validated_distributed_modes_stay_unselectable`).
 
 ## 5. Worker 프로토콜 (개발용 대역)
 

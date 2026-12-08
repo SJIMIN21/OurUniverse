@@ -15,9 +15,11 @@ import VerificationDetail from './pages/VerificationDetail'
 import Ledger from './pages/Ledger'
 import Science from './pages/Science'
 import Audit from './pages/Audit'
+import Distributed from './pages/Distributed'
 
 const NAV = [
   ['/', 'Network Overview'], ['/simulations', 'Simulations'], ['/workers', 'Workers'], ['/scheduler', 'Scheduler'],
+  ['/distributed', 'Distributed PM'],
   ['/verification', 'Verification'], ['/ledger', 'Credit Ledger'], ['/science', 'Scientific Analysis'], ['/audit', 'Audit Trail'],
 ]
 
@@ -57,6 +59,7 @@ function Shell({ onSignOut }: { onSignOut: () => void }) {
           <Route path="/verification/:id" element={<VerificationDetail me={me} />} />
           <Route path="/ledger" element={<Ledger me={me} />} />
           <Route path="/science" element={<Science />} />
+          <Route path="/distributed" element={<Distributed />} />
           <Route path="/audit" element={<Audit />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>

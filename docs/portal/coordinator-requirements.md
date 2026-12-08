@@ -46,7 +46,62 @@ DESIGN.md("인증 토큰으로 claim, heartbeat, submit")를 따른 대역 형�
 | 판정 | 단계별 `gates.json`(name, measured, tolerance, passed). 지금은 `criteria.md` 문장에서 전사 |
 | provenance | 모든 레코드에 `live/mock/example`. Coordinator가 실제 계산한 것은 `live`, 시험·주입은 별도 표시 |
 
-## 4. 포털 쪽 남은 연결 작업 (Coordinator가 나오면)
+## 4. `docs/remote-pm.md`(Phase 2B) 검토: 원격 PM 프로토콜과 포털 API의 간극
+
+`feature/remote-pm @ 6fc4625`의 원격 PM v1은 **Coordinator ↔ Worker 연산 프로토콜**이다(TCP + 상호 TLS, 길이 접두 프레임,
+`register / lease / task / heartbeat / result / done`). 포털 API는 **사람 ↔ 서버** 인터페이스다(계정, 동의, 시작/중단, 기여도).
+두 인터페이스는 지금 연결점이 없다. 포털이 실제 Coordinator를 쓰려면 아래가 필요하다. 이름과 형식은 Codex가 정하고 포털이 맞춘다.
+
+### 4.1 신원 연결
+
+| 원격 PM v1 | 포털 | 필요한 것 |
+|---|---|---|
+| Worker 신원 = TLS client 인증서 CN, Coordinator `--workers alpha beta` 허용 목록 | `worker_id`, 소유자 `user_id`, 페어링 코드, Worker 토큰 | 페어링 시 서버가 발급한 Worker 신원(인증서 또는 토큰)과 CN의 1:1 매핑. 허용 목록을 서버 DB(활성·동의·시작된 Worker)에서 읽기 |
+| 고정된 두 Worker, 둘 다 떠나면 run 중단 | Worker 수 가변, 사용자가 언제든 중단 | 동적 등록·이탈. 이탈은 실패가 아니라 정상 상태 |
+| 동의 개념 없음 | 동의는 사용자만 부여·철회 | `may_compute`가 false인 Worker에는 lease를 주지 않기. 철회 시 열린 lease 취소(프로토콜에 `revoke` 또는 연결 종료 + 이벤트) |
+
+### 4.2 이벤트 (Coordinator → 포털 서버)
+
+관리자 Distributed PM 화면과 사용자 "연산 중" 표시는 지금 결과 파일에서 읽는다. 실시간으로 바꾸려면 Coordinator가 다음 이벤트를
+내보내야 한다(append-only 스트림 또는 조회 API). 모든 이벤트에 `run_id`, `step`, `stage`, `task_id`(SHA-256), `worker`, 시각, `provenance`.
+
+| 이벤트 | 원격 PM v1에 있는 근거 | 포털 사용처 |
+|---|---|---|
+| `lease.issued` `{lease, deadline}` | lease 메시지(id, lease nonce) | Scheduler 임대 목록, 사용자 "연산 중" |
+| `lease.heartbeat` | W→C heartbeat | Worker 활동, 장시간 작업 표시 |
+| `lease.expired` / `lease.failed` `{reason: disconnect\|stall\|revoked, bytes, seconds}` | 실패 연결 제거, failed_lease_seconds, failed_bytes | 재배정 현황, Worker 신뢰도 |
+| `task.reassigned` `{from, to, attempt}` | 새 nonce로 생존 Worker에 재할당 | 재배정 현황 |
+| `result.accepted` / `result.rejected` `{reason: duplicate\|shape\|id\|mass\|range\|late}` | 결과 형태·ID·질량·유한성·범위 검사, 중복 거절 | 검증 결과와 실패 원인 |
+| `stage.completed` `{stage, reduce_fft_seconds}` | reduce/FFT 시간 | 전역 중력장 계산 단계 표시 |
+| `step.committed` `{checkpoint_id, state_hash, a}` | 원자적 체크포인트 저장 | 시뮬레이션 진행, 스냅샷 목록 |
+| `run.stopped` `{reason}` | 두 Worker 모두 이탈 시 중단 | 시뮬레이션 상태 |
+| 주기 지표 `{bytes_sent, bytes_received, compute_worker_seconds, transport_and_wait_worker_seconds}` per worker | loopback.json metrics | 데이터 전송량·통신 병목 |
+
+### 4.3 수락과 검증, 기여도
+
+remote-pm.md는 "SQLite에 수락된 작업은 스케줄러 수락 기록이며, Credit 발행은 향후 검증 계층이 필요하다"고 명시한다. 포털은 이를 그대로 따른다.
+
+- `result.accepted`(형태 검사 통과)는 **Credit이 아니다.** 포털은 이 단계를 "검증 대기"로만 표시한다.
+- Credit은 독립 검증(재계산 비교 또는 phase gate 기준) 판정 `passed`에서만, (작업 ID, 보상 역할)당 1회. Coordinator가 검증 기록
+  `{task_id, method, reference_hash, max_abs/rel error, tolerance, passed, decided_by=system}`을 내야 포털 원장이 발행할 수 있다.
+- Phase 2B 지표 파일의 시간·바이트는 report.md가 밝힌 대로 기여도 회계에 쓰지 않는다. 작업 비용은 실행 전에 고정한 `cost_units`로만.
+- 재시도: 같은 `task_id`의 다른 lease가 둘 다 수락되면 안 된다(remote-pm은 task_id 기본키로 이미 보장). 포털 트리거도 같은 규칙.
+
+### 4.4 결과 파일 (실시간 API 전까지의 계약)
+
+포털 서버(`dev_server/remote_pm.py`)는 지금 아래 파일을 읽는다. 키 이름을 바꾸면 알려 주거나 `schema` 필드를 넣어 달라.
+
+| 파일 | 포털이 읽는 키 |
+|---|---|
+| `results/phase-2b/loopback.json` | 케이스 이름(키), `metrics.{bytes_sent, bytes_received, failed_bytes_*, compute_worker_seconds, transport_and_wait_worker_seconds, reduce_fft_seconds, failed_lease_seconds, max_mass_error, reassignments, heartbeats, cached}`, `step_errors[][x,p,P]`, `reuse_max_p` |
+| `results/phase-2b/cli.json` | 위 `metrics`와 같은 키 |
+| `results/phase-2b/phase2a-regression.txt` | `<case> [x p P] <retries>` 한 줄씩 |
+| `results/phase-2b/report.md` | `saves N of M`(장 재사용) 문장만. 그 외는 사람이 읽는 문서 |
+
+요청: 판정 기준과 결과를 `gates.json`(`{name, measured, tolerance, passed}`)으로도 써 주면 포털이 문장 대신 그것을 읽는다.
+케이스별 Worker 수, 메쉬·입자 수도 케이스 안에 넣어 주면 화면의 "impairment cases use 8³ / 16³" 같은 전사 문구를 없앨 수 있다.
+
+## 5. 포털 쪽 남은 연결 작업 (Coordinator가 나오면)
 
 - 대역 서버의 `mock_compute.py`(스케줄러·검증기)를 Coordinator 호출로 교체. 포털 화면과 공개/관리자 API 형식은 유지.
 - `dev_worker.py`를 Codex Worker로 교체. 사용자 포털 페어링 화면의 명령 안내를 Worker 설치 방법으로 교체.

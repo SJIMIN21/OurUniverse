@@ -238,6 +238,50 @@
     }
    }
   },
+  "/v1/admin/engine/remote-validation": {
+   "get": {
+    "summary": "Admin Remote Validation",
+    "operationId": "admin_remote_validation_v1_admin_engine_remote_validation_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/v1/admin/network": {
    "get": {
     "summary": "Network",
@@ -4139,6 +4183,22 @@
    "get": {
     "summary": "Public Engine Status",
     "operationId": "public_engine_status_v1_engine_status_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/engine/remote-validation": {
+   "get": {
+    "summary": "Public Remote Validation",
+    "operationId": "public_remote_validation_v1_engine_remote_validation_get",
     "responses": {
      "200": {
       "description": "Successful Response",

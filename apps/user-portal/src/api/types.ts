@@ -396,3 +396,22 @@ export interface WorkerPairResponse {
   worker_id: string;
   worker_token: string;
 }
+
+/** Phase 2B remote distributed PM validation (GET /v1/engine/remote-validation). Proposed extension; read from
+ *  Codex's results/phase-2b. A loopback test on one host, not a live network: nothing in it is credited. */
+export interface RemoteValidationCase {
+  case: string; name: string; description: string | null; steps: number;
+  bytes_sent: number | null; bytes_received: number | null; reassignments: number | null; heartbeats: number | null;
+  compute_worker_seconds: number | null; transport_and_wait_worker_seconds: number | null; reduce_fft_seconds: number | null;
+  max_errors: { position: number | null; momentum: number | null; power: number | null }; max_mass_error: number | null; passed: boolean;
+}
+export interface RemoteValidation {
+  phase: "2B"; title: string; verdict: "pass" | "fail";
+  source: { branch: string | null; commit: string | null; location: string; files: string[] };
+  scope: { host: string; not_measured: string[] }; reference: string; transport: string;
+  checks: { name: string; tolerance: string; measured: number | string | null; passed: boolean | null }[];
+  cases: RemoteValidationCase[];
+  caveats: string[];
+  live_coordinator: { connected: boolean; note: string };
+  provenance: Provenance;
+}

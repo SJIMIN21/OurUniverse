@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useApi } from '../hooks'
 import { Badge, Panel, Stat, Status, Updated } from '../components/ui'
 import { LineChart } from '../components/charts'
@@ -49,7 +50,8 @@ export default function Overview() {
         <div className="note">
           Engine phase <b>{engine.phase}</b> · scientific status <Status s={engine.current_build.scientific_status} /> ·{' '}
           {engine.milestones.filter((m: any) => m.state !== 'done').map((m: any) => m.stage).join(', ')} not done.
-          Distributed execution arrives with ROADMAP stage 2, so live worker and Work Unit counts stay at zero until then.
+          Distributed PM is validated on Codex's branches (2A local processes, 2B TLS workers on one host; see{' '}
+          <Link to="/distributed">Distributed PM</Link>), but no live Coordinator is connected, so live Work Unit counts stay at zero.
         </div>
       )}
       {n && (

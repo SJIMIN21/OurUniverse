@@ -1,16 +1,16 @@
 {
  "ok": true,
- "at": "2026-12-08T05:18:35.794Z",
+ "at": "2026-12-08T06:56:16.026Z",
  "steps": [
   {
    "step": "User signs up and gets a pairing code",
    "ok": true,
-   "detail": "KMU-EX4"
+   "detail": "YXH-CF2"
   },
   {
    "step": "Worker pairs; consent is not implied",
    "ok": true,
-   "detail": "wkr_2db8e65f4b46fc09"
+   "detail": "wkr_7776068ffab9e0dd"
   },
   {
    "step": "User grants consent and starts computing",
@@ -20,17 +20,17 @@
   {
    "step": "Admin portal shows the same worker, owner switch and consent",
    "ok": true,
-   "detail": "usr_20d5b808992dddba"
+   "detail": "usr_f921b55fdea21e13"
   },
   {
    "step": "Admin creates and starts a mock-compute simulation (labelled mock)",
    "ok": true,
-   "detail": "sim_afd1957d1f46855d"
+   "detail": "sim_a96767255c585424"
   },
   {
    "step": "Worker leases a work unit; user portal shows it computing",
    "ok": true,
-   "detail": "wu_44075ef3567d00ca077e57bc"
+   "detail": "wu_abbb9c43840fbd6c0ab60cf9"
   },
   {
    "step": "Server validator verifies submitted results",
@@ -40,7 +40,7 @@
   {
    "step": "Approved credits match in both portals",
    "ok": true,
-   "detail": "user 7 · admin 7 · entries 5/5"
+   "detail": "user 5 · admin 5 · entries 4/4"
   },
   {
    "step": "User stop is reflected in the admin portal; no lease remains",
@@ -50,12 +50,22 @@
   {
    "step": "No credit accrues after stop",
    "ok": true,
-   "detail": "10"
+   "detail": "9"
   },
   {
    "step": "Phase 2A run is listed with ranges read from its checkpoints",
    "ok": true,
    "detail": "z 49.0 → 24.0, 20 steps"
+  },
+  {
+   "step": "Phase 2B loopback validation is served identically to both portals, not as a live Coordinator",
+   "ok": true,
+   "detail": "verdict pass, 6 cases, source feature/remote-pm@6fc4625"
+  },
+  {
+   "step": "Admin Distributed PM page shows the global field stages and per-case reassignment and traffic",
+   "ok": true,
+   "detail": ""
   }
  ]
 }
