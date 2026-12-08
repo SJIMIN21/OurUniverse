@@ -1,0 +1,1 @@
+Three cached/uncached endpoint states bitwise equal; changed positions invalidate cache.

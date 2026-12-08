@@ -167,6 +167,7 @@ def main():
     ap.add_argument('--bind',default='127.0.0.1')
     ap.add_argument('--port',type=int,default=7443)
     ap.add_argument('--timeout',type=float,default=30)
+    ap.add_argument('--reuse-fields',action='store_true')
     a=ap.parse_args()
     state,c,start,grid=load(a.input)
     if len(set(a.workers))!=2 or not 0<a.timeout or c.mesh>96:
@@ -190,6 +191,9 @@ def main():
                 continue
     a.output.parent.mkdir(parents=True,exist_ok=True)
     pm=NetworkPM(c,peers,a.db,a.timeout)
+    if a.reuse_fields:
+        from .reuse import EndpointFields
+        pm.fields=EndpointFields(pm.fields)
     try:
         for i in range(start+1,len(grid)):
             state=pm.advance(state,grid[i])

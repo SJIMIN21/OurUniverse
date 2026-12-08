@@ -11,6 +11,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('input',type=Path)
     parser.add_argument('output',type=Path)
+    parser.add_argument('--reuse-fields',action='store_true')
     args=parser.parse_args()
     state,c,start,grid=load(args.input)
     if start+1 >= len(grid):
@@ -18,6 +19,9 @@ def main():
     args.output.parent.mkdir(parents=True,exist_ok=True)
     start_time = perf_counter()
     coordinator=Coordinator(c)
+    if args.reuse_fields:
+        from .reuse import EndpointFields
+        coordinator.fields=EndpointFields(coordinator.fields)
     try:
         for i in range(start+1,len(grid)):
             state=coordinator.advance(state,grid[i])
