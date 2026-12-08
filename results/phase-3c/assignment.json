@@ -1,0 +1,35 @@
+{
+  "force_audit_rms_difference": 0.0,
+  "analytic_work_defect": -0.0015221615752772303,
+  "fd_work_defect": -0.0015221615687291967,
+  "cic_window_l2": 0.06455003129697641,
+  "single_grid_alias_l2": 0.1994137816333218,
+  "interlaced_alias_l2": 0.0903673815433601,
+  "mode_count": 119,
+  "isolated_scatter_gather": [
+    {
+      "deposit": false,
+      "gather": false,
+      "force_error": 2.945243116022123e-05,
+      "energy": 0.00017507830989640336
+    },
+    {
+      "deposit": true,
+      "gather": false,
+      "force_error": 0.1409704980238613,
+      "energy": 0.06350988542186124
+    },
+    {
+      "deposit": false,
+      "gather": true,
+      "force_error": 0.03312031142892191,
+      "energy": -0.2146614943864091
+    },
+    {
+      "deposit": true,
+      "gather": true,
+      "force_error": 0.14862692116430165,
+      "energy": -0.13472423367412925
+    }
+  ]
+}

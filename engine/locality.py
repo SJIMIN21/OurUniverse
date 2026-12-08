@@ -12,7 +12,7 @@ def gaussian_mass(u):
 
 class Kernel(Split):
     def __init__(self,c,kind,scale,cut):
-        if kind not in ("A","B","C","D","uncapped-control") or scale<=0 or cut<=0:
+        if kind not in ("A","B","C","D","C-window","uncapped-control") or scale<=0 or cut<=0:
             raise ValueError("unsupported kernel or length")
         self.c,self.kind,self.scale,self.cut=c,kind,scale,cut
         h=c.box/c.mesh
@@ -22,7 +22,7 @@ class Kernel(Split):
         inv=np.divide(1.,k2,out=np.zeros_like(k2),where=k2>0)
         bare=np.stack([1.5j*c.omega_m*v*inv for v in axes])
         self.soft=.5*h
-        if kind=='C':
+        if kind in ('C','C-window'):
             self.long=bare*np.exp(-k2*scale**2)
             self.short=None
             return
@@ -48,7 +48,7 @@ class Kernel(Split):
             self.long=target-self.short
 
     def force(self,x,kernel):
-        if self.kind!='C' or kernel is not None:
+        if self.kind not in ('C','C-window') or kernel is not None:
             return super().force(x,kernel)
         c=self.c
         pairs=cKDTree(x%c.box,boxsize=c.box).query_pairs(self.cut,output_type='ndarray')
@@ -58,6 +58,9 @@ class Kernel(Split):
         dx-=c.box*np.rint(dx/c.box)
         r=np.linalg.norm(dx,axis=1)
         mass=gaussian_mass(r/(2*self.soft))-gaussian_mass(r/(2*self.scale))
+        if self.kind=="C-window":
+            u=np.clip((r/self.cut-.8)/.2,0,1)
+            mass*=1-u**3*(10-15*u+6*u*u)
         factor=np.divide(mass,r**3,out=np.zeros_like(r),where=r>0)
         pair=1.5*c.omega_m*(c.box/c.particles)**3/(4*np.pi)*dx*factor[:,None]
         for axis in range(3):

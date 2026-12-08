@@ -1,0 +1,20 @@
+{
+  "growing_displacement_error": 0.00535368009067282,
+  "kernels": [
+    {
+      "kernel": "C",
+      "linear_force_error": 375.16130748997375,
+      "cloud_error": 0.005482085625489886
+    },
+    {
+      "kernel": "C-window",
+      "linear_force_error": 0.06221687339816753,
+      "cloud_error": 0.005545614391080158
+    },
+    {
+      "kernel": "D",
+      "linear_force_error": 0.02434618645866136,
+      "cloud_error": 0.10350583774916129
+    }
+  ]
+}

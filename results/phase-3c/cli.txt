@@ -1,0 +1,1 @@
+{'bytes': 57707968, 'ghosts': 246327, 'migrations': 1, 'long_solves': 11}

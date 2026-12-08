@@ -1,0 +1,158 @@
+[
+  {
+    "n": 16,
+    "domains": 2,
+    "local": false,
+    "seconds": 0.42073079200054053,
+    "rss": 159.65625,
+    "bytes": 2863104,
+    "ghosts": 11968,
+    "migrations": 2,
+    "planes": 0
+  },
+  {
+    "n": 16,
+    "domains": 2,
+    "local": true,
+    "seconds": 0.4739857920067152,
+    "rss": 158.9375,
+    "bytes": 2863104,
+    "ghosts": 11968,
+    "migrations": 2,
+    "planes": 32,
+    "max_x_p_difference": [
+      7.105427357601002e-15,
+      7.632783294297951e-17
+    ]
+  },
+  {
+    "n": 16,
+    "domains": 4,
+    "local": false,
+    "seconds": 0.7238766659938847,
+    "rss": 161.953125,
+    "bytes": 3649792,
+    "ghosts": 24260,
+    "migrations": 6,
+    "planes": 0
+  },
+  {
+    "n": 16,
+    "domains": 4,
+    "local": true,
+    "seconds": 0.7663109999994049,
+    "rss": 166.78125,
+    "bytes": 3649792,
+    "ghosts": 24260,
+    "migrations": 6,
+    "planes": 32,
+    "max_x_p_difference": [
+      7.105427357601002e-15,
+      5.551115123125783e-17
+    ]
+  },
+  {
+    "n": 16,
+    "domains": 8,
+    "local": false,
+    "seconds": 1.015075709001394,
+    "rss": 171.0625,
+    "bytes": 5242880,
+    "ghosts": 49152,
+    "migrations": 11,
+    "planes": 0
+  },
+  {
+    "n": 16,
+    "domains": 8,
+    "local": true,
+    "seconds": 1.3742602089987486,
+    "rss": 159.96875,
+    "bytes": 5242880,
+    "ghosts": 49152,
+    "migrations": 11,
+    "planes": 29,
+    "max_x_p_difference": [
+      7.105427357601002e-15,
+      5.204170427930421e-17
+    ]
+  },
+  {
+    "n": 32,
+    "domains": 2,
+    "local": false,
+    "seconds": 2.9479178749970743,
+    "rss": 256.734375,
+    "bytes": 23057024,
+    "ghosts": 98122,
+    "migrations": 9,
+    "planes": 0
+  },
+  {
+    "n": 32,
+    "domains": 2,
+    "local": true,
+    "seconds": 3.6789812089991756,
+    "rss": 284.078125,
+    "bytes": 23057024,
+    "ghosts": 98122,
+    "migrations": 9,
+    "planes": 64,
+    "max_x_p_difference": [
+      1.4210854715202004e-14,
+      1.5265566588595902e-16
+    ]
+  },
+  {
+    "n": 32,
+    "domains": 4,
+    "local": false,
+    "seconds": 4.385245917001157,
+    "rss": 271.4375,
+    "bytes": 29339264,
+    "ghosts": 196282,
+    "migrations": 14,
+    "planes": 0
+  },
+  {
+    "n": 32,
+    "domains": 4,
+    "local": true,
+    "seconds": 9.235790124999767,
+    "rss": 256.1875,
+    "bytes": 29339264,
+    "ghosts": 196282,
+    "migrations": 14,
+    "planes": 61,
+    "max_x_p_difference": [
+      1.4210854715202004e-14,
+      1.249000902703301e-16
+    ]
+  },
+  {
+    "n": 32,
+    "domains": 8,
+    "local": false,
+    "seconds": 6.13469187499868,
+    "rss": 258.53125,
+    "bytes": 41943040,
+    "ghosts": 393216,
+    "migrations": 28,
+    "planes": 0
+  },
+  {
+    "n": 32,
+    "domains": 8,
+    "local": true,
+    "seconds": 10.664358542002446,
+    "rss": 293.453125,
+    "bytes": 41943040,
+    "ghosts": 393216,
+    "migrations": 28,
+    "planes": 53,
+    "max_x_p_difference": [
+      7.105427357601002e-15,
+      1.4224732503009818e-16
+    ]
+  }
+]
