@@ -14,10 +14,10 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import type {
   AuthSession, ComputeSettings, Contribution, DesiredState, EngineStatus, Envelope, LedgerEntry, NetworkStats,
-  PairingCode, Provenance, Simulation, Snapshot, User, Worker, WorkerHardware, WorkerHeartbeatRequest,
+  PairingCode, Provenance, Simulation, SimulationProgress, Snapshot, User, Worker, WorkerHardware, WorkerHeartbeatRequest,
   WorkerHeartbeatResponse, WorkerSettingsState, WorkKind, WorkUnit,
 } from "../src/api/types.js";
 import { DEFAULT_SETTINGS, PRESETS } from "../src/api/types.js";
@@ -41,6 +41,7 @@ function ulid() {
 }
 const id = (p: string) => `${p}_${ulid()}`;
 const now = () => new Date().toISOString();
+const sha = (v: unknown) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 const hashPw = (pw: string) => { const s = randomBytes(16); return `${s.toString("hex")}:${scryptSync(pw, s, 32).toString("hex")}`; };
 const checkPw = (pw: string, stored: string) => {
@@ -118,6 +119,7 @@ function seed() {
       const row: WorkRow = {
         work_id: id("wu"), simulation_id: fx.simulation_id, kind, step, a_start: aOf(step), a_end: aOf(step + 1),
         particle_range: [chunk * CHUNK, Math.min(N, (chunk + 1) * CHUNK)], domain_id: null, engine_build: "fixture",
+        input_hash: sha(["in", kind, step, chunk]), output_hash: sha(["out", kind, step, chunk]),
         status: "verified", progress: 1, started_at: new Date(t).toISOString(), completed_at: new Date(t + 900e3).toISOString(),
         owner_id: demo.user_id, worker_id: w.worker_id, submitted_ms: t,
       };
@@ -175,9 +177,13 @@ function toWorker(w: WorkerRow): Worker {
 
 // ---------------------------------------------------------------- engine results (live, read-only)
 
+/** visualization/export_snapshot.py output, format universe-viewer/2. */
 interface ExportedRun {
-  format: string; run: string; step: number; a: number; box_mpc_h: number; particles_per_side: number; mesh: number;
-  engine_build: string | null; positions_sha256: string; lods: { level: number; particle_count: number; positions: string; ids: string }[];
+  format: string; run: string; box_mpc_h: number; particles_per_side: number; mesh: number; omega_m: number; particle_count: number;
+  snapshots: {
+    id: string; step: number; a: number; schema: number; engine: string | null; state_hash: string | null; source: string;
+    lods: { level: number; particle_count: number; positions: string; ids: string }[];
+  }[];
 }
 
 /** results/<run>/ directories that look like run.py output. */
@@ -188,7 +194,10 @@ function engineRuns() {
       const dir = path.join(RESULTS, run);
       const frames = fs.readdirSync(dir).map((f) => /^density-(\d{3})\.png$/.exec(f)).filter(Boolean).map((m) => Number(m![1])).sort((a, b) => a - b);
       let exported: ExportedRun | null = null;
-      try { exported = JSON.parse(fs.readFileSync(path.join(VIS_OUT, run, "manifest.json"), "utf8")); } catch { /* not exported */ }
+      try {
+        const m = JSON.parse(fs.readFileSync(path.join(VIS_OUT, run, "manifest.json"), "utf8"));
+        if (m.format === "universe-viewer/2") exported = m;
+      } catch { /* not exported */ }
       return { run, dir, frames, exported };
     });
 }
@@ -197,8 +206,13 @@ const runSimId = (r: Run) => `sim_ref_${r.run}`;
 // run.py: grid = geomspace(0.02, 1, 101); outputs every 5 steps
 const runA = (step: number) => 0.02 * 50 ** (step / 100);
 
+function runSteps(r: Run) {
+  return [...new Set([...r.frames, ...(r.exported?.snapshots.map((s) => s.step) ?? [])])].sort((a, b) => a - b);
+}
+
 function runSim(r: Run): Simulation {
-  const last = r.frames[r.frames.length - 1] ?? 0;
+  const steps = runSteps(r);
+  const last = steps[steps.length - 1] ?? 0;
   return {
     simulation_id: runSimId(r), status: last >= 100 ? "completed" : "running", step: last, a: runA(last), target_a: 1,
     accepted_snapshot_id: null, // no snapshot has been accepted through the validator yet
@@ -210,21 +224,23 @@ function runSim(r: Run): Simulation {
 }
 
 function runSnapshots(r: Run): Snapshot[] {
-  return r.frames.map((step) => {
-    const ex = r.exported && r.exported.step === step ? r.exported : null;
+  return runSteps(r).map((step) => {
+    const ex = r.exported?.snapshots.find((s) => s.step === step) ?? null;
+    const hasMap = r.frames.includes(step);
+    const meta = r.exported;
     return {
       snapshot_id: `ref.${r.run}.${String(step).padStart(3, "0")}`,
-      simulation_id: runSimId(r), step, a: runA(step),
+      simulation_id: runSimId(r), step, a: ex?.a ?? runA(step),
       fields: [
-        ...(ex ? [{ name: "positions", units: "Mpc/h", shape: [ex.particles_per_side ** 3, 3], hash: `sha256:${ex.positions_sha256}`, download: `/results/${r.run}/state.h5` }] : []),
-        { name: "density_projection", units: "log10(projected density / mean)", shape: [ex?.mesh ?? 64, ex?.mesh ?? 64], hash: null, download: `/results/${r.run}/density-${String(step).padStart(3, "0")}.png` },
+        ...(ex && meta ? [{ name: "positions", units: "Mpc/h", shape: [meta.particle_count, 3], hash: ex.state_hash ? `sha256:${ex.state_hash}` : null, download: `/results/${r.run}/${path.basename(ex.source)}` }] : []),
+        ...(hasMap ? [{ name: "density_projection", units: "log10(projected density / mean)", shape: [meta?.mesh ?? 64, meta?.mesh ?? 64], hash: null, download: `/results/${r.run}/density-${String(step).padStart(3, "0")}.png` }] : []),
       ],
       work_refs: [],
       provenance: "live",
       validation: "unvalidated",
-      source_note: `Engine output from results/${r.run}, step ${step} of 100. Computed on one machine; not verified as distributed work.`,
+      source_note: `Engine output from results/${r.run}, step ${step} of 100${ex ? ` (checkpoint schema v${ex.schema}${ex.state_hash ? ", hash verified" : ""})` : ""}. Computed on one machine; not verified as distributed work.`,
       lods: ex ? ex.lods.map(({ level, particle_count }) => ({ level, particle_count })) : [],
-      density_image: `/results/${r.run}/density-${String(step).padStart(3, "0")}.png`,
+      density_image: hasMap ? `/results/${r.run}/density-${String(step).padStart(3, "0")}.png` : null,
     };
   });
 }
@@ -318,6 +334,20 @@ route("GET", "/v1/simulations/:id", (req, res) => {
   if (req.params.id !== fx.simulation_id) throw new HttpError(404, "not_found", "Simulation not found.");
   send(res, fixtureSim());
 });
+route("GET", "/v1/simulations/:id/progress", (req, res) => {
+  if (req.params.id !== fx.simulation_id) throw new HttpError(404, "not_found", "Progress is only tracked for distributed simulations.");
+  const cur = [...work.values()].filter((w) => w.simulation_id === fx.simulation_id && w.step === fx.step);
+  const count = (st: string[]) => cur.filter((w) => st.includes(w.status)).length;
+  const verified = count(["verified"]);
+  const out: SimulationProgress = {
+    simulation_id: fx.simulation_id, step: fx.step, total_steps: STEPS, a: aOf(fx.step), target_a: 1,
+    phase: fx.status !== "running" ? "idle" : cur.some((w) => w.kind === "kick_drift") ? "kick_drift" : cur.length ? "deposit" : "idle",
+    chunks_total: CHUNKS, chunks_leased: count(["leased"]), chunks_submitted: count(["submitted", "verifying"]),
+    chunks_verified: Math.min(CHUNKS, verified), active_workers: [...workers.values()].filter(isOnline).length,
+    last_committed_at: null,
+  };
+  send(res, out);
+});
 route("GET", "/v1/simulations/:id/snapshots", (req, res) => {
   const r = engineRuns().find((x) => runSimId(x) === req.params.id);
   if (r) return send(res, runSnapshots(r), 200, "live");
@@ -339,10 +369,12 @@ route("GET", "/v1/snapshots/:id/particles", (req, res) => {
   if (sid.startsWith("ref.")) {
     const [, run, step] = sid.split(".");
     const r = engineRuns().find((x) => x.run === run);
-    const ex = r?.exported;
-    if (!ex || ex.step !== Number(step)) throw new HttpError(404, "not_exported", "No particle data for this step. Run visualization/export_snapshot.py.");
+    const ex = r?.exported?.snapshots.find((x) => x.step === Number(step));
+    if (!ex) throw new HttpError(404, "not_exported", "No particle data for this step. Run visualization/export_snapshot.py.");
     const l = ex.lods.find((x) => x.level === lod) ?? ex.lods[ex.lods.length - 1];
-    return sendBinary(res, fs.readFileSync(path.join(VIS_OUT, run, path.basename(field === "ids" ? l.ids : l.positions))), "live");
+    const rel = field === "ids" ? l.ids : l.positions;
+    if (!/^step-\d{4}\/lod\d\.(pos\.f32|ids\.u32)$/.test(rel)) throw new HttpError(500, "bad_manifest", "Unexpected file name in manifest.");
+    return sendBinary(res, fs.readFileSync(path.join(VIS_OUT, run, rel)), "live");
   }
   const m = /^ex\.(\d+(?:p\d+)?)$/.exec(sid);
   if (!m) throw new HttpError(404, "not_found", "Snapshot not found.");
@@ -527,7 +559,7 @@ route("POST", "/v1/worker/heartbeat", (req, res) => {
   if (cur && b.work?.work_id === cur.work_id) {
     cur.progress = clamp(b.work.progress, 0, 1);
     if (cur.progress >= 1 && cur.status === "leased") {
-      cur.status = "submitted"; cur.completed_at = now(); cur.submitted_ms = Date.now(); w.current_work_id = null;
+      cur.status = "submitted"; cur.completed_at = now(); cur.output_hash = sha(["out", cur.work_id]); cur.submitted_ms = Date.now(); w.current_work_id = null;
     }
   } else if (cur && !b.work) {
     work.delete(cur.work_id); // lease released (stopped); unverified partial work earns nothing
@@ -542,6 +574,7 @@ route("POST", "/v1/worker/heartbeat", (req, res) => {
     const row: WorkRow = {
       work_id: id("wu"), simulation_id: fx.simulation_id, kind, step: fx.step, a_start: aOf(fx.step), a_end: aOf(fx.step + 1),
       particle_range: [chunk * CHUNK, Math.min(N, (chunk + 1) * CHUNK)], domain_id: null, engine_build: "fixture",
+      input_hash: sha(["in", kind, fx.step, chunk]), output_hash: null,
       status: "leased", progress: 0, started_at: now(), completed_at: null, owner_id: w.owner_id, worker_id: w.worker_id, submitted_ms: null,
     };
     work.set(row.work_id, row);
@@ -554,7 +587,7 @@ route("POST", "/v1/worker/heartbeat", (req, res) => {
 // ---------------------------------------------------------------- static engine results (read-only)
 
 function serveResult(urlPath: string, res: http.ServerResponse): boolean {
-  const m = /^\/results\/([\w-]+)\/((?:density|pk)-\d{3}\.(?:png|txt)|power\.png|evolution\.gif)$/.exec(urlPath);
+  const m = /^\/results\/([\w-]+)\/((?:density|pk)-\d{3}\.(?:png|txt)|power\.png|evolution\.gif|state\.h5)$/.exec(urlPath);
   if (!m) return false;
   const f = path.join(RESULTS, m[1], m[2]);
   if (!fs.existsSync(f)) return false;

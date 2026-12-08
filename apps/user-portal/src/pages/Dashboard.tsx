@@ -8,6 +8,7 @@ import { useAuth } from "../lib/auth";
 import { ago, fmt, fmtZ, KIND_LABEL, OS_LABEL, zOf } from "../lib/format";
 import { Bar, Stat } from "../components/Stat";
 import { ProvenanceBadge } from "../components/Provenance";
+import SharedUniverse from "../components/SharedUniverse";
 
 export function MeTabs({ active }: { active: "overview" | "history" }) {
   const { t } = useTranslation();
@@ -156,6 +157,8 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+
+      <SharedUniverse />
 
       <div className="grid grid-4">
         <div className="panel"><Stat label={t("Verified credits")} value={c ? fmt(c.verified_credits) : "—"} sub={t("Permanent record")} /></div>

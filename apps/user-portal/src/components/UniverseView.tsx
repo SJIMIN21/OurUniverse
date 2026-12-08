@@ -21,7 +21,7 @@ function inRanges(id: number, ranges: [number, number][]) {
   return false;
 }
 
-interface Cloud { positions: Float32Array; ids: Uint32Array }
+interface Cloud { positions: Float32Array; ids: Uint32Array; provenance: Provenance }
 
 function sameOrder(a: Uint32Array, b: Uint32Array) {
   if (a === b) return true;
@@ -40,6 +40,9 @@ interface Props {
   interactive?: boolean;
   autoRotate?: boolean;
   highlight?: Highlight | null;
+  colorMode?: ColorMode;
+  /** Increment to return the camera to its starting view. */
+  resetKey?: number;
   onProvenance?: (p: Provenance) => void;
   onLoading?: (loading: boolean) => void;
 }
@@ -51,32 +54,78 @@ export function deviceLods(max = 2): number[] {
   return Array.from({ length: top + 1 }, (_, i) => i);
 }
 
-const DENSITY_GRID = 48;
 const wrapD = (d: number) => d - Math.round(d);
 
-function colorize(pos: Float32Array, ids: Uint32Array, out: Float32Array, hl: Highlight | null | undefined) {
-  const n = pos.length / 3;
-  const g = DENSITY_GRID;
-  const counts = new Uint16Array(g * g * g);
-  const cell = (i: number) => {
-    const x = Math.min(g - 1, Math.floor(pos[3 * i] * g));
-    const y = Math.min(g - 1, Math.floor(pos[3 * i + 1] * g));
-    const z = Math.min(g - 1, Math.floor(pos[3 * i + 2] * g));
-    return x + g * (y + g * z);
-  };
-  let max = 1;
-  for (let i = 0; i < n; i++) { const c = cell(i); const v = ++counts[c]; if (v > max) max = v; }
-  const lmax = Math.log1p(max);
-  for (let i = 0; i < n; i++) {
-    const d = Math.log1p(counts[cell(i)]) / lmax; // 0..1
-    let r = 0.22 + 0.78 * d ** 1.6, gg = 0.3 + 0.66 * d ** 1.4, b = 0.62 + 0.38 * d;
-    let k = 0.35 + 0.65 * d;
-    if (hl) {
-      const mine = inRanges(ids[i], hl.ranges);
-      if (mine) { r = 1.0; gg = 0.72 + 0.2 * d; b = 0.36 + 0.3 * d; k = 0.55 + 0.45 * d; }
-      else k *= 0.32;
+export type ColorMode = "density" | "plain";
+
+/** Fixed colour range in log10(local density / mean), shared by every snapshot so playback is comparable. */
+export const DENSITY_RANGE: [number, number] = [-1, 2];
+
+/** Colour stops (t, r, g, b): dim blue voids → violet → rose → amber → white-hot peaks. */
+export const DENSITY_STOPS: [number, number, number, number][] = [
+  [0, 0.16, 0.22, 0.55],
+  [0.35, 0.45, 0.35, 0.88],
+  [0.6, 0.95, 0.42, 0.55],
+  [0.8, 1.0, 0.72, 0.35],
+  [1, 1.0, 0.97, 0.85],
+];
+
+function ramp(t: number): [number, number, number] {
+  const s = DENSITY_STOPS;
+  if (t <= 0) return [s[0][1], s[0][2], s[0][3]];
+  for (let k = 1; k < s.length; k++) {
+    if (t <= s[k][0]) {
+      const f = (t - s[k - 1][0]) / (s[k][0] - s[k - 1][0]);
+      return [s[k - 1][1] + f * (s[k][1] - s[k - 1][1]), s[k - 1][2] + f * (s[k][2] - s[k - 1][2]), s[k - 1][3] + f * (s[k][3] - s[k - 1][3])];
     }
-    out[3 * i] = r * k; out[3 * i + 1] = gg * k; out[3 * i + 2] = b * k;
+  }
+  const l = s[s.length - 1];
+  return [l[1], l[2], l[3]];
+}
+
+/**
+ * Local density at each particle: cloud-in-cell deposit of the shown particles on a
+ * periodic grid scaled to the particle count, interpolated back with the same weights.
+ * This is a display estimate, not an engine diagnostic.
+ */
+function localDensity(pos: Float32Array): Float32Array {
+  const n = pos.length / 3;
+  const g = Math.max(12, Math.min(64, Math.round(Math.cbrt(n) * 0.6)));
+  const grid = new Float32Array(g * g * g);
+  const visit = (i: number, fn: (cell: number, w: number) => void) => {
+    const ux = pos[3 * i] * g - 0.5, uy = pos[3 * i + 1] * g - 0.5, uz = pos[3 * i + 2] * g - 0.5;
+    const x0 = Math.floor(ux), y0 = Math.floor(uy), z0 = Math.floor(uz);
+    const fx = ux - x0, fy = uy - y0, fz = uz - z0;
+    for (let dx = 0; dx < 2; dx++) for (let dy = 0; dy < 2; dy++) for (let dz = 0; dz < 2; dz++) {
+      const cx = (x0 + dx + g) % g, cy = (y0 + dy + g) % g, cz = (z0 + dz + g) % g;
+      fn(cx + g * (cy + g * cz), (dx ? fx : 1 - fx) * (dy ? fy : 1 - fy) * (dz ? fz : 1 - fz));
+    }
+  };
+  for (let i = 0; i < n; i++) visit(i, (c, w) => { grid[c] += w; });
+  const mean = n / grid.length;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let v = 0; visit(i, (c, w) => { v += w * grid[c]; }); out[i] = v / mean; }
+  return out;
+}
+
+function colorize(pos: Float32Array, ids: Uint32Array, out: Float32Array, hl: Highlight | null | undefined, mode: ColorMode) {
+  const n = pos.length / 3;
+  const rho = mode === "density" ? localDensity(pos) : null;
+  const [lo, hi] = DENSITY_RANGE;
+  for (let i = 0; i < n; i++) {
+    let r: number, g: number, b: number, k: number;
+    if (rho) {
+      const t = Math.max(0, Math.min(1, (Math.log10(Math.max(rho[i], 1e-3)) - lo) / (hi - lo)));
+      [r, g, b] = ramp(t);
+      k = 0.3 + 0.7 * t;
+    } else {
+      r = 0.72; g = 0.8; b = 1.0; k = 0.55;
+    }
+    if (hl) {
+      if (inRanges(ids[i], hl.ranges)) { r = 1.0; g = 0.77; b = 0.42; k = Math.max(k, 0.75); }
+      else k *= 0.28;
+    }
+    out[3 * i] = r * k; out[3 * i + 1] = g * k; out[3 * i + 2] = b * k;
   }
 }
 
@@ -97,7 +146,7 @@ function useDiscTexture() {
   }, []);
 }
 
-function Particles({ cloud, highlight, size }: { cloud: Cloud | null; highlight?: Highlight | null; size: number }) {
+function Particles({ cloud, highlight, size, mode }: { cloud: Cloud | null; highlight?: Highlight | null; size: number; mode: ColorMode }) {
   const geom = useMemo(() => new THREE.BufferGeometry(), []);
   const tex = useDiscTexture();
   const anim = useRef<{ from: Float32Array; to: Float32Array; t: number } | null>(null);
@@ -112,11 +161,13 @@ function Particles({ cloud, highlight, size }: { cloud: Cloud | null; highlight?
     const n = data.length / 3;
     const display = new Float32Array(data.length);
     const colors = new Float32Array(data.length);
-    colorize(data, cloud!.ids, colors, highlight);
+    colorize(data, cloud!.ids, colors, highlight, mode);
     // Animate only when both clouds hold the same particles in the same order.
     const prevIds = idsRef.current;
     idsRef.current = cloud!.ids;
-    if (prev && prevIds && prev.length === data.length && sameOrder(prevIds, cloud!.ids)) {
+    // Real engine output jumps between saved snapshots: positions in between were never computed,
+    // so they are not drawn. Only illustrative example data is tweened.
+    if (cloud!.provenance === "example" && prev && prevIds && prev.length === data.length && sameOrder(prevIds, cloud!.ids)) {
       display.set(prev);
       anim.current = { from: prev.slice(), to: data, t: 0 };
     } else {
@@ -137,9 +188,9 @@ function Particles({ cloud, highlight, size }: { cloud: Cloud | null; highlight?
     const target = anim.current?.to ?? shown.current;
     const attr = geom.getAttribute("color") as THREE.BufferAttribute | undefined;
     if (!target || !attr || !idsRef.current) return;
-    colorize(target, idsRef.current, attr.array as Float32Array, highlight);
+    colorize(target, idsRef.current, attr.array as Float32Array, highlight, mode);
     attr.needsUpdate = true;
-  }, [highlight, geom]);
+  }, [highlight, mode, geom]);
 
   useFrame((_, dt) => {
     const a = anim.current;
@@ -184,7 +235,7 @@ function Spin({ speed = 0.035 }: { speed?: number }) {
   return null;
 }
 
-export default function UniverseView({ snapshotId, lods, interactive, autoRotate, highlight, onProvenance, onLoading }: Props) {
+export default function UniverseView({ snapshotId, lods, interactive, autoRotate, highlight, colorMode = "density", resetKey = 0, onProvenance, onLoading }: Props) {
   const [data, setData] = useState<Cloud | null>(null);
   const [failed, setFailed] = useState(false);
   const cache = useRef(new Map<string, Cloud>());
@@ -205,7 +256,7 @@ export default function UniverseView({ snapshotId, lods, interactive, autoRotate
         try {
           const r = await api.particles(snapshotId, l);
           if (cancelled) return;
-          const c = { positions: r.positions, ids: r.ids };
+          const c = { positions: r.positions, ids: r.ids, provenance: r.provenance };
           cache.current.set(key, c);
           onProvenance?.(r.provenance);
           setData(c);
@@ -223,15 +274,16 @@ export default function UniverseView({ snapshotId, lods, interactive, autoRotate
   return (
     <>
       <Canvas
+        key={resetKey}
         camera={{ position: [0, 0.4, interactive ? 2.0 : 1.55], fov: 50, near: 0.01, far: 20 }}
         dpr={[1, 2]}
         gl={{ antialias: false, powerPreference: "high-performance" }}
       >
         <color attach="background" args={["#05060a"]} />
-        <Particles cloud={data} highlight={highlight} size={pointSize(data?.ids.length ?? 0)} />
+        <Particles cloud={data} highlight={highlight} mode={colorMode} size={pointSize(data?.ids.length ?? 0)} />
         {interactive && <BoxOutline />}
         {interactive ? (
-          <OrbitControls enableDamping dampingFactor={0.08} autoRotate={autoRotate} autoRotateSpeed={0.25} minDistance={0.15} maxDistance={4} />
+          <OrbitControls key={resetKey} enableDamping dampingFactor={0.08} autoRotate={autoRotate} autoRotateSpeed={0.25} minDistance={0.15} maxDistance={4} />
         ) : (
           autoRotate && <Spin />
         )}

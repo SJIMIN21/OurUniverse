@@ -1,6 +1,6 @@
 import type {
   AuthSession, ComputeSettings, Contribution, EngineStatus, Envelope, LedgerEntry, NetworkStats, PairingCode,
-  Provenance, Simulation, Snapshot, User, Worker, WorkerCommandResponse, WorkerSettingsState, WorkUnit,
+  Provenance, Simulation, SimulationProgress, Snapshot, User, Worker, WorkerCommandResponse, WorkerSettingsState, WorkUnit,
 } from "./types";
 
 /**
@@ -52,6 +52,7 @@ export const api = {
   engineStatus: () => get<EngineStatus>("/engine/status"),
   simulations: () => get<Simulation[]>("/simulations"),
   simulation: (id: string) => get<Simulation>(`/simulations/${id}`),
+  progress: (simId: string) => get<SimulationProgress>(`/simulations/${simId}/progress`),
   snapshots: (simId: string) => get<Snapshot[]>(`/simulations/${simId}/snapshots`),
   async particles(snapshotId: string, lod: number): Promise<{ positions: Float32Array; ids: Uint32Array; provenance: Provenance }> {
     const url = (field: string) => `/v1/snapshots/${snapshotId}/particles?lod=${lod}&field=${field}`;

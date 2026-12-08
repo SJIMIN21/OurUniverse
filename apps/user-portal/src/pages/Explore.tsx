@@ -7,7 +7,7 @@ import { api } from "../api/client";
 import { useApi } from "../lib/useApi";
 import { useAuth } from "../lib/auth";
 import { fmt, fmtZ, zOf } from "../lib/format";
-import UniverseView, { deviceLods, type Highlight } from "../components/UniverseView";
+import UniverseView, { deviceLods, DENSITY_RANGE, DENSITY_STOPS, type ColorMode, type Highlight } from "../components/UniverseView";
 import { VizBadge } from "./Landing";
 
 type View = "3d" | "map";
@@ -29,6 +29,9 @@ export default function Explore() {
   const [mine, setMine] = useState(params.get("mine") === "1");
   const [prov, setProv] = useState<Provenance | null>(null);
   const [loading, setLoading] = useState(false);
+  const [colorMode, setColorMode] = useState<ColorMode>("density");
+  const [spin, setSpin] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
   const lods = useMemo(() => deviceLods(2), []);
 
   const distributed = sim?.mode === "distributed";
@@ -71,7 +74,30 @@ export default function Explore() {
   return (
     <div className="explore">
       {view === "3d" && (
-        <UniverseView snapshotId={snap3d?.snapshot_id ?? null} lods={lods} interactive highlight={highlight} onProvenance={setProv} onLoading={setLoading} />
+        <UniverseView snapshotId={snap3d?.snapshot_id ?? null} lods={lods} interactive autoRotate={spin} highlight={highlight}
+          colorMode={colorMode} resetKey={resetKey} onProvenance={setProv} onLoading={setLoading} />
+      )}
+      {snap && (
+        <div className="explore-hud num" aria-live="polite">
+          <div className="hud-z">z = {fmtZ(zOf(snap.a))}</div>
+          <div>a = {snap.a.toFixed(4)} · {t("step")} {snap.step}{sim?.total_steps ? `/${sim.total_steps}` : ""}</div>
+          <div>{t("cosmic age")} ≈ {ageGyr(zOf(snap.a))} Gyr</div>
+          {view === "3d" && has3d && colorMode === "density" && (
+            <div className="hud-legend">
+              <div className="hud-bar" style={{ background: `linear-gradient(to right, ${DENSITY_STOPS.map(([p, r, g, b]) => `rgb(${r * 255},${g * 255},${b * 255}) ${p * 100}%`).join(",")})` }} />
+              <div className="row" style={{ justifyContent: "space-between", gap: 0 }}><span>{DENSITY_RANGE[0]}</span><span>log₁₀ ρ/ρ̄</span><span>{DENSITY_RANGE[1]}</span></div>
+            </div>
+          )}
+          {view === "3d" && has3d && (
+            <div className="row" style={{ gap: 6, marginTop: 8, justifyContent: "flex-end" }}>
+              <button className="btn small secondary" onClick={() => setColorMode(colorMode === "density" ? "plain" : "density")}>
+                {colorMode === "density" ? t("Plain colour") : t("Colour by density")}
+              </button>
+              <button className="btn small secondary" onClick={() => setSpin(!spin)} aria-pressed={spin}>{spin ? t("Stop rotation") : t("Rotate")}</button>
+              <button className="btn small secondary" onClick={() => setResetKey(resetKey + 1)}>{t("Reset view")}</button>
+            </div>
+          )}
+        </div>
       )}
       {view === "3d" && snap && !has3d && (
         <div className="explore-note">

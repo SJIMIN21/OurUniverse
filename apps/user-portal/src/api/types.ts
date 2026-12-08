@@ -65,6 +65,10 @@ export interface WorkUnit {
   /** Spatial region, when domain decomposition exists (ROADMAP stage 3+). */
   domain_id: number | null;
   engine_build: string | null;
+  /** SHA-256 of the canonical work spec and input arrays (DESIGN: work ID from input hash). */
+  input_hash: string | null;
+  /** SHA-256 of the submitted output arrays; null until submitted. */
+  output_hash: string | null;
   status: WorkStatus;
   progress: number | null; // 0..1 while leased, reported by the worker
   started_at: string | null;
@@ -200,6 +204,24 @@ export interface Simulation {
   /** "distributed" = computed by volunteers; "reference" = one-machine engine run. */
   mode: "distributed" | "reference";
   provenance: Provenance;
+}
+
+/** Where the shared universe is inside its current step (DESIGN "한 우주의 한 스텝"). */
+export type StepPhase = "deposit" | "field_solve" | "kick_drift" | "validate" | "commit" | "idle";
+
+export interface SimulationProgress {
+  simulation_id: string;
+  step: number;
+  total_steps: number | null;
+  a: number;
+  target_a: number;
+  phase: StepPhase;
+  chunks_total: number;
+  chunks_leased: number;
+  chunks_submitted: number;
+  chunks_verified: number;
+  active_workers: number;
+  last_committed_at: string | null;
 }
 
 export interface SnapshotField {

@@ -14,6 +14,7 @@ export default function Contribution() {
   const { user, ready } = useAuth();
   const contrib = useApi(() => api.contribution(), [user?.user_id]);
   const ledger = useApi(() => api.ledger(15), [user?.user_id]);
+  const history = useApi(() => api.workUnits(15), [user?.user_id]);
   if (ready && !user) return <Navigate to="/join" replace />;
   const c = contrib.data;
   const totalKind = Math.max(1, ...(c?.by_kind.map((k) => k.credits) ?? [1]));
@@ -75,6 +76,27 @@ export default function Contribution() {
             <Link to="/explore?mine=1" className="link" style={{ display: "inline-block", marginTop: 12 }}>{t("See the matter you helped move")} ›</Link>
           </div>
         </div>
+      </div>
+
+      <h2 className="section-title">{t("Work history")}</h2>
+      <div className="panel" style={{ overflowX: "auto" }}>
+        {history.data?.length ? (
+          <table className="table">
+            <thead><tr><th>{t("Task")}</th><th>{t("Step")}</th><th>{t("Particles")}</th><th>{t("Input")}</th><th>{t("Result")}</th><th>{t("Status")}</th></tr></thead>
+            <tbody>
+              {history.data.map((w) => (
+                <tr key={w.work_id}>
+                  <td>{t(KIND_LABEL[w.kind])}<div className="faint num" style={{ fontSize: 11 }}>{w.work_id}</div></td>
+                  <td className="num">{w.step}<div className="faint" style={{ fontSize: 11 }}>a {w.a_start.toFixed(3)}→{w.a_end.toFixed(3)}</div></td>
+                  <td className="num">{w.particle_range ? `${fmt(w.particle_range[0])}–${fmt(w.particle_range[1] - 1)}` : "—"}</td>
+                  <td className="num faint" title={w.input_hash ?? ""}>{w.input_hash ? w.input_hash.slice(0, 10) : "—"}</td>
+                  <td className="num faint" title={w.output_hash ?? ""}>{w.output_hash ? w.output_hash.slice(0, 10) : "—"}</td>
+                  <td>{w.status}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : <p className="faint">{t("Your tasks will appear here once your computer has computed.")}</p>}
       </div>
 
       <h2 className="section-title">{t("Achievements")}</h2>
