@@ -7,7 +7,8 @@ import { api } from "../api/client";
 import { useApi } from "../lib/useApi";
 import { useAuth } from "../lib/auth";
 import { fmt, fmtZ, zOf } from "../lib/format";
-import UniverseView, { deviceLods, DENSITY_RANGE, DENSITY_STOPS, type ColorMode, type Highlight } from "../components/UniverseView";
+import UniverseView, { deviceLods, DENSITY_RANGE, DENSITY_STOPS, GROUP_COLORS, type ColorMode, type Highlight, type IdGroup } from "../components/UniverseView";
+import { PartitionLegend } from "../components/DistributedReportPanel";
 import { VizBadge } from "./Landing";
 
 type View = "3d" | "map";
@@ -35,6 +36,12 @@ export default function Explore() {
   const lods = useMemo(() => deviceLods(2), []);
 
   const distributed = sim?.mode === "distributed";
+  const local = sim?.mode === "local_distributed";
+  // Which worker process computed which particles (local split runs only).
+  const groups: IdGroup[] | null = useMemo(
+    () => sim?.partition?.workers.map((w, k) => ({ label: w.worker, ranges: [[w.id_start, w.id_end]] as [number, number][], color: GROUP_COLORS[k % GROUP_COLORS.length] })) ?? null,
+    [sim?.partition],
+  );
   const myWork = useApi(
     async () => (user && sim && distributed ? api.myWork(sim.simulation_id) : { data: null, provenance: "mock" as Provenance }),
     [user?.user_id, sim?.simulation_id],
@@ -47,7 +54,11 @@ export default function Explore() {
   const has3d = (snap?.lods.length ?? 0) > 0;
   const hasMap = Boolean(snap?.density_image);
   const anyMap = list.some((s) => s.density_image);
-  useEffect(() => { setIdx(null); setPlaying(false); setView("3d"); }, [sim?.simulation_id]);
+  useEffect(() => {
+    setIdx(null); setPlaying(false); setView("3d");
+    setColorMode(sim?.partition ? "group" : "density");
+  }, [sim?.simulation_id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const roleOf = (k: number) => (list.length > 1 && k === 0 ? t("Initial") : k === list.length - 1 ? (sim?.status === "completed" ? t("Final") : t("Latest")) : `${t("Step")} ${list[k].step}`);
 
   // Playback walks the steps that have data for the current view.
   const playable = useMemo(() => list.map((s, k) => ({ s, k })).filter(({ s }) => (view === "3d" ? s.lods.length > 0 : Boolean(s.density_image))).map(({ k }) => k), [list, view]);
@@ -75,12 +86,12 @@ export default function Explore() {
     <div className="explore">
       {view === "3d" && (
         <UniverseView snapshotId={snap3d?.snapshot_id ?? null} lods={lods} interactive autoRotate={spin} highlight={highlight}
-          colorMode={colorMode} resetKey={resetKey} onProvenance={setProv} onLoading={setLoading} />
+          colorMode={colorMode} groups={groups} resetKey={resetKey} onProvenance={setProv} onLoading={setLoading} />
       )}
       {snap && (
         <div className="explore-hud num" aria-live="polite">
           <div className="hud-z">z = {fmtZ(zOf(snap.a))}</div>
-          <div>a = {snap.a.toFixed(4)} · {t("step")} {snap.step}{sim?.total_steps ? `/${sim.total_steps}` : ""}</div>
+          <div>{list.length > 1 && list.length <= 6 && <>{roleOf(i)} · </>}a = {snap.a.toFixed(4)} · {t("step")} {snap.step}{sim?.total_steps ? `/${sim.total_steps}` : ""}</div>
           <div>{t("cosmic age")} ≈ {ageGyr(zOf(snap.a))} Gyr</div>
           {view === "3d" && has3d && colorMode === "density" && (
             <div className="hud-legend">
@@ -88,11 +99,25 @@ export default function Explore() {
               <div className="row" style={{ justifyContent: "space-between", gap: 0 }}><span>{DENSITY_RANGE[0]}</span><span>log₁₀ ρ/ρ̄</span><span>{DENSITY_RANGE[1]}</span></div>
             </div>
           )}
+          {view === "3d" && has3d && colorMode === "group" && sim && (
+            <div className="hud-legend" style={{ textAlign: "left", width: 250, color: "var(--text-2)" }}>
+              <PartitionLegend sim={sim} compact />
+              <div className="faint" style={{ fontSize: 11, marginTop: 4 }}>{t("Brightness follows local density.")}</div>
+            </div>
+          )}
           {view === "3d" && has3d && (
-            <div className="row" style={{ gap: 6, marginTop: 8, justifyContent: "flex-end" }}>
-              <button className="btn small secondary" onClick={() => setColorMode(colorMode === "density" ? "plain" : "density")}>
-                {colorMode === "density" ? t("Plain colour") : t("Colour by density")}
-              </button>
+            <div className="row" style={{ gap: 6, marginTop: 8, justifyContent: "flex-end", flexWrap: "wrap" }}>
+              {groups ? (
+                <div className="segmented" role="radiogroup" aria-label={t("Colour")}>
+                  {([["group", t("By worker")], ["density", t("Density")], ["plain", t("Plain")]] as [ColorMode, string][]).map(([m, l]) => (
+                    <button key={m} role="radio" aria-checked={colorMode === m} className={colorMode === m ? "active" : ""} onClick={() => setColorMode(m)}>{l}</button>
+                  ))}
+                </div>
+              ) : (
+                <button className="btn small secondary" onClick={() => setColorMode(colorMode === "density" ? "plain" : "density")}>
+                  {colorMode === "density" ? t("Plain colour") : t("Colour by density")}
+                </button>
+              )}
               <button className="btn small secondary" onClick={() => setSpin(!spin)} aria-pressed={spin}>{spin ? t("Stop rotation") : t("Rotate")}</button>
               <button className="btn small secondary" onClick={() => setResetKey(resetKey + 1)}>{t("Reset view")}</button>
             </div>
@@ -123,6 +148,26 @@ export default function Explore() {
           <div style={{ marginTop: 8 }}><VizBadge prov={view === "map" ? snap?.provenance ?? null : prov ?? snap?.provenance ?? null} validation={snap?.validation} /></div>
           {snap && <p className="faint" style={{ fontSize: 12, marginTop: 8 }}>{snap.source_note}</p>}
         </div>
+
+        {local && (
+          <div className="explore-callout">
+            <div style={{ fontWeight: 600, fontSize: 13 }}>{t("Split across {{n}} local workers", { n: sim?.partition?.workers.length ?? 2 })}</div>
+            <p className="faint" style={{ fontSize: 12, margin: "4px 0 0" }}>
+              {t("Real engine output. A coordinator and worker processes on one machine computed this box and matched the single-process result at every step. No remote computers or participants were involved.")} {t("At this early time particles have moved only slightly, so both snapshots still show the starting lattice.")}
+            </p>
+            <Link className="link" style={{ fontSize: 12 }} to="/community#distributed">{t("Validation and performance")} ›</Link>
+          </div>
+        )}
+
+        {list.length > 1 && list.length <= 6 && (
+          <div className="snap-chips" role="group" aria-label={t("Saved snapshots")}>
+            {list.map((s, k) => (
+              <button key={s.snapshot_id} className={`btn small ${k === i ? "" : "secondary"}`} onClick={() => { setPlaying(false); setIdx(k); }} aria-pressed={k === i}>
+                {roleOf(k)} · z = {fmtZ(zOf(s.a))}
+              </button>
+            ))}
+          </div>
+        )}
 
         {anyMap && (
           <div className="segmented" role="tablist" style={{ alignSelf: "flex-start" }}>
@@ -155,7 +200,7 @@ export default function Explore() {
             <span>
               {t("Highlight my contribution")}
               {!user && <div className="faint" style={{ fontSize: 12 }}><Link to="/signin" className="link">{t("Sign in")}</Link> {t("to see the matter you computed")}</div>}
-              {user && !distributed && <div className="faint" style={{ fontSize: 12 }}>{t("This run was computed on one computer, not by participants.")}</div>}
+              {user && !distributed && <div className="faint" style={{ fontSize: 12 }}>{local ? t("This run was split across local processes on one computer, not by participants.") : t("This run was computed on one computer, not by participants.")}</div>}
               {highlight && <div className="faint" style={{ fontSize: 12 }}><span style={{ color: "var(--mine)" }}>●</span> {t("Particles your verified work moved")}</div>}
             </span>
             <label className="toggle">

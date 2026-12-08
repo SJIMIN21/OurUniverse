@@ -4,7 +4,8 @@ The participant-facing website: see the universe, connect a computer, start and 
 
 ```sh
 pnpm install                                     # at the repository root
-python -m visualization.export_snapshot results/run   # optional: real 3D particles from the engine checkpoint
+python -m visualization.portal_export results/run   # optional: real 3D particles from the engine checkpoint
+pnpm --filter user-portal fetch-results          # optional: Phase 2A results from feature/distributed-pm (read-only, gitignored) + export
 pnpm --filter user-portal dev                    # fixture server :8787 + web :5173
 ```
 
@@ -22,7 +23,8 @@ Every API response carries `provenance`, and the UI badges anything that is not 
 
 | Source | Provenance | Shown as |
 |---|---|---|
-| `results/<run>/` from `run.py` (density maps every 5 steps, `state.h5` exported by `visualization/export_snapshot.py`) | `live` | "Real engine output · not yet verified" |
+| `results/phase-2a/run/` (fetched into `dev/.engine-results/`) — initial and final snapshots, worker ID ranges, `measurements.json` / `standalone.json` | `live` | "Real engine output" + "Local processes on one machine · no remote computers" |
+| `results/<run>/` from `run.py` (density maps every 5 steps, `state.h5` exported by `visualization/portal_export.py`) | `live` | "Real engine output · not yet verified" |
 | `dev/fixtures/engine-status.json`, transcribed from `results/validation.txt` and `results/energy.txt` | `live` values in a fixture file | Engine status and checks, with the commit they came from |
 | Accounts, computers, work units, credits (`dev/fixture-server.ts`) | `mock` | "Development data" |
 | Procedural point cloud for the fixture "shared universe" (`dev/example-universe.ts`) | `example` | "Illustrative example · not simulation output" |

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { SimulatedWorkerNotice } from "../components/Provenance";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import type { PairingCode, Worker } from "../api/types";
@@ -118,6 +119,7 @@ function InstallStep({ onNext }: { onNext: () => void }) {
 function ConnectStep({ onConnected }: { onConnected: (w: Worker) => void }) {
   const { t } = useTranslation();
   const [code, setCode] = useState<PairingCode | null>(null);
+  const [codeProv, setCodeProv] = useState<import("../api/types").Provenance | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [left, setLeft] = useState(0);
   const known = useRef<Set<string> | null>(null);
@@ -126,7 +128,7 @@ function ConnectStep({ onConnected }: { onConnected: (w: Worker) => void }) {
 
   const newCode = async () => {
     setErr(null);
-    try { setCode((await api.pairingCode()).data); } catch (e) { setErr((e as Error).message); }
+    try { const r = await api.pairingCode(); setCode(r.data); setCodeProv(r.provenance); } catch (e) { setErr((e as Error).message); }
   };
   useEffect(() => { newCode(); }, []);
 
@@ -156,6 +158,7 @@ function ConnectStep({ onConnected }: { onConnected: (w: Worker) => void }) {
     <div className="stack">
       <h1 className="page-title">{t("Connect this computer")}</h1>
       <p className="muted">{t("Open the UNIVERSE app and enter this code. This page will continue on its own.")}</p>
+      <SimulatedWorkerNotice p={codeProv} compact />
       <div className="code num" aria-live="polite">{code ? code.code : "···-···"}</div>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <span className="row muted" style={{ gap: 10 }}><span className="spinner" /> {t("Waiting for your computer…")}</span>

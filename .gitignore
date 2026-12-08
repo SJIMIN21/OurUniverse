@@ -6,3 +6,4 @@ visualization/out/
 node_modules/
 dist/
 apps/user-portal/dev/.mock-worker.json
+apps/user-portal/dev/.engine-results/

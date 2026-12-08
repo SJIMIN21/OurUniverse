@@ -13,7 +13,7 @@
 | 용량이 문제라면 시각화 전용 경량 출력 허용: float32 위치 + uint64 ID + 매니페스트(step, a, 원본 state_hash) | 1024³ 이상에서 전체 체크포인트 보존 비용 | 없음 | exporter가 같은 포맷으로 변환 가능 |
 | 밀도 투영을 PNG와 함께 원시 배열로도 저장 (예: `density-NNN.npy`, float32, log 이전 값) | 포털에서 색 범위·컬러맵을 통일하고 확대 시 선명하게 | PNG만 | PNG 그대로 표시 |
 
-포털 측 구현: `visualization/export_snapshot.py`는 schema v1(행 번호 = ID)과 v2(정렬된 uint64 ID, SHA-256 `state_hash`)를 모두 읽는다. v2 해시는 `engine/storage.py`와 같은 규칙으로 검증하며(엔진이 쓴 v2 파일로 확인), 불일치 파일은 거부한다. 모든 스냅샷에 같은 ID 순서를 사용해 입자를 시점 간 추적한다. 뷰어 ID는 현재 uint32이며 2³²개를 넘으면 확장이 필요하다.
+포털 측 구현: `visualization/portal_export.py`(포털 전용, 형식 `universe-viewer/2`)는 schema v1(행 번호 = ID)과 v2(정렬된 uint64 ID, SHA-256 `state_hash`)를 모두 읽는다. v2 해시는 `engine/storage.py`와 같은 규칙으로 검증하며(엔진이 쓴 v2 파일로 확인), 불일치 파일은 거부한다. 모든 스냅샷에 같은 ID 순서를 사용해 입자를 시점 간 추적한다. 뷰어 ID는 현재 uint32이며 2³²개를 넘으면 확장이 필요하다.
 
 ## 2. 실행(run) 매니페스트
 
@@ -52,6 +52,23 @@
 | 기여도 | 승인 작업 × 사전 고정 비용 (pending/verified/lifetime_work), 원장 항목 |
 
 포털이 가정한 필드는 `apps/user-portal/src/api/types.ts`에 있다. `[DESIGN]` 표시는 DESIGN.md의 최소 계약이고 나머지는 제안이다. Phase 2A 계약 문서가 나오면 그에 맞춰 타입과 화면을 고친다.
+
+### 4.1 Phase 2A 결과(feature/distributed-pm @ 3891c9e)를 포털이 읽는 방식
+
+- 3D: `results/phase-2a/run/initial.h5`(step 0, a=0.02)와 `state.h5`(step 20, a=0.04)를 `portal_export.py`로 내보내 초기·최종 두 시점을 표시한다. 두 파일 모두 v2 해시를 검증했다. 중간 스텝은 저장되지 않았으므로 보간하거나 만들지 않는다. `results/phase-2a/viewer/run`(universe-viewer/1, 최종 1개)은 포털 export가 없을 때 대체 입력으로 읽는다.
+- Worker 영역: `distributed/local.py`의 `np.array_split(arange(n), 2)`로 Worker 1 = ID [0, 16384), Worker 2 = [16384, 32768)이다. 이 분할은 결과 파일에 기록되어 있지 않아서 포털이 코드에서 재구성했고, 화면에도 그렇게 표시한다. **요청:** run 폴더에 `partition.json`(`{scheme, workers:[{worker, id_start, id_end}]}` 또는 스텝별 작업 목록)을 저장해 주면 포털은 그 값을 그대로 쓴다.
+- 검증·성능: `measurements.json`(normal/recovery, steps 오차, accepted, retries, duplicate_rejections)과 `standalone.json`을 읽는다. 허용 기준은 `criteria.md` 문장에서 옮겨 적었다(위치·운동량 < 1e-10, 파워 < 1e-9, 질량 < 1e-12). **요청:** 기준과 판정을 기계 판독 형식(`gates.json`: name, measured, tolerance, passed)으로 함께 저장.
+- 실행 일정: 매니페스트의 `schedule`(total_steps, a_start, a_end)은 체크포인트의 `schedule` 데이터셋에서 계산한다.
+- 실제/모의 구분: 이 실행은 한 컴퓨터의 로컬 프로세스 2개로, 화면에서 "local_distributed"로 표시하고 원격 참여자나 사용자의 기여로 표시하지 않는다. 원격 Worker API가 생기기 전까지 내 컴퓨터·작업·크레딧 화면은 "Simulated connection" 안내와 함께 개발용 픽스처 데이터만 보여 준다.
+
+### 4.2 Exporter 충돌 정리
+
+feature/distributed-pm은 포털이 만든 `visualization/export_snapshot.py`를 같은 경로에서 수정했다(엔진 로더 사용, `universe-viewer/1` 단일 스냅샷, `visualization/__init__.py` 삭제). 같은 파일을 두 브랜치가 다르게 바꾸면 main에서 충돌이 나므로 다음과 같이 나눈다.
+
+- `visualization/export_snapshot.py`는 Codex 소유로 넘긴다. 포털 브랜치는 이 파일을 merge-base(0646a36) 상태 그대로 두어 Codex 버전이 충돌 없이 들어가게 한다.
+- 포털 exporter는 `visualization/portal_export.py`(+ `test_portal_export.py`)로 옮겼다. 엔진을 import하지 않고 v1/v2를 읽고, v2 해시를 독립 검증하며, 여러 스냅샷과 `schedule`을 담은 `universe-viewer/2`를 쓴다. `--engine-check`를 주면 엔진 로더 검사를 추가로 실행한다.
+- `__init__.py` 삭제는 그대로 받아도 된다(네임스페이스 패키지로 `python -m visualization.portal_export`가 동작).
+- 두 형식을 하나로 합치는 뷰어 계약은 포털 통합 작업에서 `docs/portal/`에 제안한다. 그 전까지 포털 dev 서버는 두 형식을 모두 읽는다.
 
 ## 5. 포털이 지키는 규칙
 

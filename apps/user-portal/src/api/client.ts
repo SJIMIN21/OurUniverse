@@ -1,5 +1,5 @@
 import type {
-  AuthSession, ComputeSettings, Contribution, EngineStatus, Envelope, LedgerEntry, NetworkStats, PairingCode,
+  AuthSession, ComputeSettings, Contribution, DistributedReport, EngineStatus, Envelope, LedgerEntry, NetworkStats, PairingCode,
   Provenance, Simulation, SimulationProgress, Snapshot, User, Worker, WorkerCommandResponse, WorkerSettingsState, WorkUnit,
 } from "./types";
 
@@ -54,6 +54,8 @@ export const api = {
   simulation: (id: string) => get<Simulation>(`/simulations/${id}`),
   progress: (simId: string) => get<SimulationProgress>(`/simulations/${simId}/progress`),
   snapshots: (simId: string) => get<Snapshot[]>(`/simulations/${simId}/snapshots`),
+  /** Split-vs-serial validation and performance of a local distributed run (engine output). */
+  distributedReport: (simId: string) => get<DistributedReport>(`/simulations/${simId}/distributed-report`),
   async particles(snapshotId: string, lod: number): Promise<{ positions: Float32Array; ids: Uint32Array; provenance: Provenance }> {
     const url = (field: string) => `/v1/snapshots/${snapshotId}/particles?lod=${lod}&field=${field}`;
     const [p, i] = await Promise.all([fetch(url("positions")), fetch(url("ids"))]);

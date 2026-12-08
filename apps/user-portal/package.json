@@ -10,7 +10,8 @@
     "mock-worker": "tsx dev/mock-worker.ts",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -p . && tsc -p dev"
+    "typecheck": "tsc -p . && tsc -p dev",
+    "fetch-results": "bash dev/fetch-results.sh"
   },
   "dependencies": {
     "@react-three/drei": "^9.117.0",

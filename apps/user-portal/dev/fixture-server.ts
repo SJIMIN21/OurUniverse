@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import type {
   AuthSession, ComputeSettings, Contribution, DesiredState, EngineStatus, Envelope, LedgerEntry, NetworkStats,
-  PairingCode, Provenance, Simulation, SimulationProgress, Snapshot, User, Worker, WorkerHardware, WorkerHeartbeatRequest,
+  DistributedReport, PairingCode, Partition, Provenance, Simulation, SimulationProgress, Snapshot, User, Worker, WorkerHardware, WorkerHeartbeatRequest,
   WorkerHeartbeatResponse, WorkerSettingsState, WorkKind, WorkUnit,
 } from "../src/api/types.js";
 import { DEFAULT_SETTINGS, PRESETS } from "../src/api/types.js";
@@ -177,60 +177,122 @@ function toWorker(w: WorkerRow): Worker {
 
 // ---------------------------------------------------------------- engine results (live, read-only)
 
-/** visualization/export_snapshot.py output, format universe-viewer/2. */
+/** visualization.portal_export.py output, format universe-viewer/2 (or Codex's universe-viewer/1, adapted). */
 interface ExportedRun {
   format: string; run: string; box_mpc_h: number; particles_per_side: number; mesh: number; omega_m: number; particle_count: number;
+  schedule?: { total_steps: number; a_start: number; a_end: number } | null;
   snapshots: {
     id: string; step: number; a: number; schema: number; engine: string | null; state_hash: string | null; source: string;
     lods: { level: number; particle_count: number; positions: string; ids: string }[];
   }[];
+  /** Directory the lod files are relative to. */
+  base: string;
 }
 
-/** results/<run>/ directories that look like run.py output. */
+/**
+ * Engine result roots. results/ is whatever the checked-out branch has; dev/.engine-results/results/ holds
+ * results fetched read-only from engine branches (pnpm fetch-results) without merging engine code.
+ */
+const RESULT_ROOTS = [RESULTS, path.join(HERE, ".engine-results", "results")];
+const isRunDir = (d: string) => ["state.h5", "density-000.png"].some((f) => fs.existsSync(path.join(d, f)));
+
+/** Codex's distributed/ exporter (universe-viewer/1): one snapshot, files next to the manifest. */
+function adaptViewerV1(dir: string, run: string): ExportedRun | null {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(dir, "manifest.json"), "utf8"));
+    if (m.format !== "universe-viewer/1") return null;
+    return {
+      format: m.format, run, box_mpc_h: m.box_mpc_h, particles_per_side: m.particles_per_side, mesh: m.mesh, omega_m: 0.315,
+      particle_count: m.particles_per_side ** 3, schedule: null, base: dir,
+      snapshots: [{ id: `step-${String(m.step).padStart(4, "0")}`, step: m.step, a: m.a, schema: 2, engine: m.engine_version ?? null,
+        state_hash: null, source: "state.h5", lods: m.lods }],
+    };
+  } catch { return null; }
+}
+
+/** Run directories under results/  that look like engine output (depth <= 3). */
 function engineRuns() {
-  if (!fs.existsSync(RESULTS)) return [];
-  return fs.readdirSync(RESULTS).filter((d) => fs.existsSync(path.join(RESULTS, d, "state.h5")) || fs.existsSync(path.join(RESULTS, d, "density-000.png")))
-    .map((run) => {
-      const dir = path.join(RESULTS, run);
-      const frames = fs.readdirSync(dir).map((f) => /^density-(\d{3})\.png$/.exec(f)).filter(Boolean).map((m) => Number(m![1])).sort((a, b) => a - b);
-      let exported: ExportedRun | null = null;
-      try {
-        const m = JSON.parse(fs.readFileSync(path.join(VIS_OUT, run, "manifest.json"), "utf8"));
-        if (m.format === "universe-viewer/2") exported = m;
-      } catch { /* not exported */ }
-      return { run, dir, frames, exported };
-    });
+  const found: { run: string; dir: string; rel: string }[] = [];
+  const walk = (root: string, dir: string, depth: number) => {
+    if (depth > 3 || !fs.existsSync(dir)) return;
+    if (isRunDir(dir) && dir !== root) {
+      const rel = path.relative(root, dir);
+      const run = rel.split(path.sep).join("-");
+      if (!found.some((f) => f.run === run)) found.push({ run, dir, rel });
+      return;
+    }
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) if (e.isDirectory() && !e.name.startsWith(".")) walk(root, path.join(dir, e.name), depth + 1);
+  };
+  for (const root of RESULT_ROOTS) walk(root, root, 0);
+  return found.map(({ run, dir, rel }) => {
+    const frames = fs.readdirSync(dir).map((f) => /^density-(\d{3})\.png$/.exec(f)).filter(Boolean).map((m) => Number(m![1])).sort((a, b) => a - b);
+    let exported: ExportedRun | null = null;
+    try {
+      const m = JSON.parse(fs.readFileSync(path.join(VIS_OUT, run, "manifest.json"), "utf8"));
+      if (m.format === "universe-viewer/2") exported = { ...m, base: path.join(VIS_OUT, run) };
+    } catch { /* not exported by the portal exporter */ }
+    // fallback: the engine's own viewer export, results/<phase>/viewer/<leaf>/
+    exported ??= adaptViewerV1(path.join(dir, "..", "viewer", path.basename(dir)), run);
+    const phaseDir = path.dirname(dir);
+    const measurements = readJson(path.join(phaseDir, "measurements.json"));
+    const distributed = measurements && measurements.normal && measurements.recovery ? { phaseDir, measurements } : null;
+    return { run, dir, rel, frames, exported, distributed };
+  });
+}
+function readJson(f: string): any {
+  try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return null; }
 }
 type Run = ReturnType<typeof engineRuns>[number];
 const runSimId = (r: Run) => `sim_ref_${r.run}`;
-// run.py: grid = geomspace(0.02, 1, 101); outputs every 5 steps
-const runA = (step: number) => 0.02 * 50 ** (step / 100);
+// results/run (ROADMAP 1B run.py): grid = geomspace(0.02, 1, 101); used only when no schedule was exported
+const schedOf = (r: Run) => r.exported?.schedule ?? { total_steps: 100, a_start: 0.02, a_end: 1 };
+const runA = (r: Run, step: number) => { const s = schedOf(r); return s.a_start * (s.a_end / s.a_start) ** (step / s.total_steps); };
 
 function runSteps(r: Run) {
   return [...new Set([...r.frames, ...(r.exported?.snapshots.map((s) => s.step) ?? [])])].sort((a, b) => a - b);
 }
 
+/** distributed/local.py splits the sorted global ids with np.array_split(arange(n), 2). Not yet written to the results. */
+function runPartition(r: Run): Partition | null {
+  if (!r.distributed || !r.exported) return null;
+  const n = r.exported.particle_count, k = 2;
+  const workers = Array.from({ length: k }, (_, i) => {
+    // numpy array_split: the first n % k pieces get one extra element
+    const base = Math.floor(n / k), extra = n % k;
+    const start = i * base + Math.min(i, extra);
+    return { worker: `Local worker ${i + 1}`, id_start: start, id_end: start + base + (i < extra ? 1 : 0) };
+  });
+  return { scheme: "contiguous_id_ranges", source: "distributed/local.py · np.array_split(sorted ids, 2)", declared_by: "portal", workers };
+}
+
 function runSim(r: Run): Simulation {
   const steps = runSteps(r);
   const last = steps[steps.length - 1] ?? 0;
+  const sched = schedOf(r);
+  const local = !!r.distributed;
   return {
-    simulation_id: runSimId(r), status: last >= 100 ? "completed" : "running", step: last, a: runA(last), target_a: 1,
-    accepted_snapshot_id: null, // no snapshot has been accepted through the validator yet
-    name: `Reference run · results/${r.run}`,
-    description: "Real output of the single-computer PM engine (ROADMAP 1B), computed on one machine.",
-    total_steps: 100, box_mpc_h: r.exported?.box_mpc_h ?? 64, particles_per_side: r.exported?.particles_per_side ?? 32,
-    mesh: r.exported?.mesh ?? 64, mode: "reference", provenance: "live",
+    simulation_id: runSimId(r), status: last >= sched.total_steps ? "completed" : "running", step: last, a: runA(r, last), target_a: sched.a_end,
+    accepted_snapshot_id: null, // no snapshot has been accepted through a validator service yet
+    name: local ? `Local split run · results/${r.rel}` : `Reference run · results/${r.rel}`,
+    description: local
+      ? "Real engine output: one box computed by a coordinator and two worker processes on one machine (ROADMAP 2A). No remote computers took part. At this early epoch particles have moved only slightly, so the starting lattice is still visible."
+      : "Real output of the single-computer PM engine (ROADMAP 1B), computed on one machine.",
+    total_steps: sched.total_steps, box_mpc_h: r.exported?.box_mpc_h ?? 64, particles_per_side: r.exported?.particles_per_side ?? 32,
+    mesh: r.exported?.mesh ?? 64, mode: local ? "local_distributed" : "reference", partition: runPartition(r), provenance: "live",
   };
 }
 
 function runSnapshots(r: Run): Snapshot[] {
-  return runSteps(r).map((step) => {
+  const steps = runSteps(r);
+  const total = schedOf(r).total_steps;
+  return steps.map((step, i) => {
     const ex = r.exported?.snapshots.find((s) => s.step === step) ?? null;
     const hasMap = r.frames.includes(step);
     const meta = r.exported;
+    const label = step === 0 ? "initial conditions" : i === steps.length - 1 ? "final state" : `step ${step} of ${total}`;
     return {
       snapshot_id: `ref.${r.run}.${String(step).padStart(3, "0")}`,
-      simulation_id: runSimId(r), step, a: ex?.a ?? runA(step),
+      simulation_id: runSimId(r), step, a: ex?.a ?? runA(r, step),
       fields: [
         ...(ex && meta ? [{ name: "positions", units: "Mpc/h", shape: [meta.particle_count, 3], hash: ex.state_hash ? `sha256:${ex.state_hash}` : null, download: `/results/${r.run}/${path.basename(ex.source)}` }] : []),
         ...(hasMap ? [{ name: "density_projection", units: "log10(projected density / mean)", shape: [meta?.mesh ?? 64, meta?.mesh ?? 64], hash: null, download: `/results/${r.run}/density-${String(step).padStart(3, "0")}.png` }] : []),
@@ -238,18 +300,70 @@ function runSnapshots(r: Run): Snapshot[] {
       work_refs: [],
       provenance: "live",
       validation: "unvalidated",
-      source_note: `Engine output from results/${r.run}, step ${step} of 100${ex ? ` (checkpoint schema v${ex.schema}${ex.state_hash ? ", hash verified" : ""})` : ""}. Computed on one machine; not verified as distributed work.`,
+      source_note: `Engine output from results/${r.rel}, ${label}${ex ? ` (checkpoint schema v${ex.schema}${ex.state_hash ? ", hash verified" : ""})` : ""}. ` +
+        (r.distributed ? "Computed by local worker processes on one machine; not remote volunteer work." : "Computed on one machine; not verified as distributed work."),
       lods: ex ? ex.lods.map(({ level, particle_count }) => ({ level, particle_count })) : [],
       density_image: hasMap ? `/results/${r.run}/density-${String(step).padStart(3, "0")}.png` : null,
     };
   });
 }
 
+function runReport(r: Run): DistributedReport | null {
+  if (!r.distributed) return null;
+  const { phaseDir, measurements: m } = r.distributed;
+  const st = readJson(path.join(phaseDir, "standalone.json"));
+  const phaseRel = path.join("results", path.dirname(r.rel));
+  const maxErr = (steps: number[][]) => ({
+    position: Math.max(...steps.map((s) => s[0])), momentum: Math.max(...steps.map((s) => s[1])), power: Math.max(...steps.map((s) => s[2])),
+  });
+  const runs = (["normal", "recovery"] as const).map((k) => ({
+    name: k === "normal" ? "Normal run" : "Forced-kill recovery",
+    description: k === "normal"
+      ? "Both workers run to the end; an already accepted task is resubmitted to test duplicate rejection."
+      : "A worker process is killed right after receiving a step-6 task; the same input is reassigned to a new process.",
+    accepted: m[k].accepted, retries: m[k].retries, duplicate_rejections: m[k].duplicate_rejections, max_mass_error: m[k].max_mass_error,
+    max_errors: maxErr(m[k].steps), seconds_including_checkpoint: m[k].seconds_including_checkpoint ?? null,
+  }));
+  const worst = (f: "position" | "momentum" | "power") => Math.max(...runs.map((x) => x.max_errors[f]));
+  const steps = m.normal.steps.length;
+  const checks: DistributedReport["checks"] = [
+    { name: "Split equals serial · positions", description: `Largest periodic position difference vs the one-process engine over ${steps} steps.`, measured: worst("position"), unit: "native units", tolerance: "< 1e-10", passed: worst("position") < 1e-10 },
+    { name: "Split equals serial · momenta", description: `Largest canonical momentum difference vs the one-process engine over ${steps} steps.`, measured: worst("momentum"), unit: "native units", tolerance: "< 1e-10", passed: worst("momentum") < 1e-10 },
+    { name: "Split equals serial · power spectrum", description: "Largest shell-averaged CIC power relative difference vs serial.", measured: worst("power"), unit: "relative", tolerance: "< 1e-9", passed: worst("power") < 1e-9 },
+    { name: "Mass conservation", description: "Largest relative error of total mass on the two deposit grids.", measured: Math.max(...runs.map((x) => x.max_mass_error)), unit: "relative", tolerance: "< 1e-12", passed: Math.max(...runs.map((x) => x.max_mass_error)) < 1e-12 },
+    { name: "Each task accepted once", description: "Task id = SHA-256 of the bytes sent; the coordinator accepts each id once.", measured: `${runs[0].accepted} / ${runs[1].accepted}`, unit: "tasks (normal / recovery)", tolerance: "each once", passed: null },
+    { name: "Duplicate submission rejected", description: "An already accepted task id is presented again.", measured: runs[0].duplicate_rejections, unit: "rejected", tolerance: null, passed: runs[0].duplicate_rejections >= 1 },
+    { name: "Recovery after a killed worker", description: "The killed worker's task is reassigned and the run finishes identically.", measured: runs[1].retries, unit: "retry", tolerance: null, passed: runs[1].retries >= 1 && worst("position") < 1e-10 },
+  ];
+  // thresholds transcribed from results/phase-2a/criteria.md (prose); ask Codex for a machine-readable gates file
+  const report = fs.existsSync(path.join(phaseDir, "report.md")) ? fs.readFileSync(path.join(phaseDir, "report.md"), "utf8") : "";
+  const verdict = /판정:\s*PASS|Verdict:\s*PASS/i.test(report) ? "pass" : /판정:\s*FAIL|Verdict:\s*FAIL/i.test(report) ? "fail" : null;
+  return {
+    simulation_id: runSimId(r), phase: "2A", verdict, source: `${phaseRel}/measurements.json, standalone.json, report.md`,
+    config: r.exported ? `${r.exported.particles_per_side}³ particles · ${r.exported.mesh}³ mesh · ${r.exported.box_mpc_h} Mpc/h box · ${steps} steps` : `${steps} steps`,
+    workers: runPartition(r)?.workers.length ?? 2, transport: "Local child processes over OS pipes (trusted, one machine)",
+    checks, runs,
+    performance: st ? {
+      source: `${phaseRel}/standalone.json`,
+      wall_seconds: st.wall_seconds ?? null, serial_compute_seconds: m.serial_compute_seconds ?? null,
+      reduce_fft_seconds: st.reduce_fft_seconds ?? null, dispatch_seconds: st.dispatch_seconds ?? null,
+      coordinator_peak_mib: st.coordinator_peak_mib ?? null, worker_peak_mib: st.worker_peak_mib ?? null,
+      bytes_sent: st.bytes_sent ?? null, bytes_received: st.bytes_received ?? null,
+      caveats: [
+        "The full force field is currently sent to each worker, so data movement is large.",
+        "Dispatch time mixes serialization, transfer and worker arithmetic; they are not separated.",
+        "Memory is each process's own peak, not the combined total.",
+        "Some measurements overlapped with other validation runs; do not read them as a speed benchmark.",
+      ],
+    } : null,
+  };
+}
+
 function fixtureSim(): Simulation {
   return {
     simulation_id: fx.simulation_id, status: fx.status, step: fx.step, a: aOf(fx.step), target_a: 1, accepted_snapshot_id: null,
     name: fx.name, description: "Fixture for portal development: accounts, computers and credits are not real.",
-    total_steps: STEPS, box_mpc_h: 64, particles_per_side: SIDE, mesh: 96, mode: "distributed", provenance: "mock",
+    total_steps: STEPS, box_mpc_h: 64, particles_per_side: SIDE, mesh: 96, mode: "distributed", partition: null, provenance: "mock",
   };
 }
 function fixtureSnapshots(): Snapshot[] {
@@ -348,6 +462,13 @@ route("GET", "/v1/simulations/:id/progress", (req, res) => {
   };
   send(res, out);
 });
+/** Split-vs-serial validation and performance of a local distributed run (dev endpoint; see docs/portal). */
+route("GET", "/v1/simulations/:id/distributed-report", (req, res) => {
+  const r = engineRuns().find((x) => runSimId(x) === req.params.id);
+  const rep = r ? runReport(r) : null;
+  if (!rep) throw new HttpError(404, "not_found", "No distributed validation report for this simulation.");
+  send(res, rep, 200, "live");
+});
 route("GET", "/v1/simulations/:id/snapshots", (req, res) => {
   const r = engineRuns().find((x) => runSimId(x) === req.params.id);
   if (r) return send(res, runSnapshots(r), 200, "live");
@@ -370,11 +491,11 @@ route("GET", "/v1/snapshots/:id/particles", (req, res) => {
     const [, run, step] = sid.split(".");
     const r = engineRuns().find((x) => x.run === run);
     const ex = r?.exported?.snapshots.find((x) => x.step === Number(step));
-    if (!ex) throw new HttpError(404, "not_exported", "No particle data for this step. Run visualization/export_snapshot.py.");
+    if (!ex) throw new HttpError(404, "not_exported", "No particle data for this step. Run visualization.portal_export.py.");
     const l = ex.lods.find((x) => x.level === lod) ?? ex.lods[ex.lods.length - 1];
     const rel = field === "ids" ? l.ids : l.positions;
-    if (!/^step-\d{4}\/lod\d\.(pos\.f32|ids\.u32)$/.test(rel)) throw new HttpError(500, "bad_manifest", "Unexpected file name in manifest.");
-    return sendBinary(res, fs.readFileSync(path.join(VIS_OUT, run, rel)), "live");
+    if (!/^(step-\d{4}\/)?lod\d\.(pos\.f32|ids\.u32)$/.test(rel)) throw new HttpError(500, "bad_manifest", "Unexpected file name in manifest.");
+    return sendBinary(res, fs.readFileSync(path.join(r!.exported!.base, rel)), "live");
   }
   const m = /^ex\.(\d+(?:p\d+)?)$/.exec(sid);
   if (!m) throw new HttpError(404, "not_found", "Snapshot not found.");
@@ -587,11 +708,13 @@ route("POST", "/v1/worker/heartbeat", (req, res) => {
 // ---------------------------------------------------------------- static engine results (read-only)
 
 function serveResult(urlPath: string, res: http.ServerResponse): boolean {
-  const m = /^\/results\/([\w-]+)\/((?:density|pk)-\d{3}\.(?:png|txt)|power\.png|evolution\.gif|state\.h5)$/.exec(urlPath);
+  const m = /^\/results\/([\w-]+)\/((?:density|pk)-\d{3}\.(?:png|txt)|power\.png|evolution\.gif|(?:state|initial)\.h5)$/.exec(urlPath);
   if (!m) return false;
-  const f = path.join(RESULTS, m[1], m[2]);
+  const r = engineRuns().find((x) => x.run === m[1]);
+  if (!r) return false;
+  const f = path.join(r.dir, m[2]);
   if (!fs.existsSync(f)) return false;
-  const type = f.endsWith(".png") ? "image/png" : f.endsWith(".gif") ? "image/gif" : "text/plain";
+  const type = f.endsWith(".png") ? "image/png" : f.endsWith(".gif") ? "image/gif" : f.endsWith(".h5") ? "application/x-hdf5" : "text/plain";
   res.writeHead(200, { "content-type": type, "x-provenance": "live", "cache-control": "max-age=600" });
   fs.createReadStream(f).pipe(res);
   return true;
