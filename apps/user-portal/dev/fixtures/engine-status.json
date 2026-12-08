@@ -1,0 +1,232 @@
+{
+  "phase": "Phase 2A",
+  "phase_title": "Many computers, one universe (local test)",
+  "summary": "The gravity engine passed all nine Phase 1B checks for the early, linear universe on one computer. The team is now splitting each time step across separate worker processes, the first step toward many computers computing one universe together.",
+  "units": {
+    "length": "Mpc/h",
+    "time": "1/H0"
+  },
+  "milestones": [
+    {
+      "stage": "0",
+      "title": "Design",
+      "state": "done"
+    },
+    {
+      "stage": "1A",
+      "title": "Reference gravity solver",
+      "state": "done"
+    },
+    {
+      "stage": "1B",
+      "title": "Cosmological gravity on one computer",
+      "state": "done"
+    },
+    {
+      "stage": "2",
+      "title": "Many computers, one universe",
+      "state": "in_progress"
+    },
+    {
+      "stage": "3",
+      "title": "Large-scale and local gravity split",
+      "state": "planned"
+    },
+    {
+      "stage": "4",
+      "title": "Verification and credit ledger",
+      "state": "planned"
+    },
+    {
+      "stage": "5",
+      "title": "Full local platform",
+      "state": "planned"
+    },
+    {
+      "stage": "6",
+      "title": "Distributed performance",
+      "state": "planned"
+    },
+    {
+      "stage": "7",
+      "title": "Gas and galaxy formation",
+      "state": "planned"
+    },
+    {
+      "stage": "8",
+      "title": "Extensions",
+      "state": "planned"
+    }
+  ],
+  "current_build": {
+    "engine_version": "pm-interlaced-cic-1",
+    "build_id": "467dd0a",
+    "scientific_status": "accepted",
+    "ic_spectrum": "lcdm_calibrated",
+    "source": "Transcribed from results/validation.txt (main @ e4f6416) and results/fix-1b/gates.txt + report.md (branch fix/phase-1b @ 467dd0a). Phase 1B approved by the project lead on 2026-12-08.",
+    "notes": [
+      "Accepted scope: early linear regime (fundamental modes k ≈ 0.098 h/Mpc, a = 0.02–0.04). Late nonlinear structure, the full k range and cross-hardware reproducibility are not certified yet (results/fix-1b/report.md).",
+      "The reference run shown in Explore (results/run) was computed before this fix (single CIC grid, checkpoint schema v1).",
+      "Initial conditions: CAMB linear spectrum (h = 0.674, Ωm = 0.315, Ωb = 0.049, As = 2.1e−9, ns = 0.965), seed 42."
+    ],
+    "validation": [
+      {
+        "test": "kepler_circular_order",
+        "name": "Orbit accuracy improves as expected",
+        "description": "Two-body circular orbit: error shrinks at second order as the time step is halved.",
+        "config": "1A · e = 0, 256/512/1024 steps",
+        "metric": "observed order",
+        "measured": 1.9999378923673206,
+        "tolerance": "1.8 – 2.2",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "kepler_elliptic_order",
+        "name": "Elliptical orbit accuracy",
+        "description": "Same test on an elliptical orbit.",
+        "config": "1A · e = 0.3, 256/512/1024 steps",
+        "metric": "observed order",
+        "measured": 2.0002545122613156,
+        "tolerance": "1.8 – 2.2",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "kepler_energy_10_orbits",
+        "name": "Energy is conserved over 10 orbits",
+        "description": "Peak relative energy drift over ten circular orbits.",
+        "config": "1A · 1024 steps/orbit",
+        "metric": "peak relative energy error",
+        "measured": 3.5435365752789494e-10,
+        "tolerance": "< 1e−5",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "growth_ode",
+        "name": "Growth of structure: theory check",
+        "description": "Growth equation solution agrees with an independent Friedmann quadrature.",
+        "config": "1B",
+        "metric": "relative error",
+        "measured": 7.094180576316944e-09,
+        "tolerance": "< 1e−6",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "eds_growth",
+        "name": "Structure grows as predicted (matter only)",
+        "description": "A small density wave grows at the linear-theory rate in a matter-only universe.",
+        "config": "1B · fundamental mode, EdS",
+        "metric": "growth ratio (expected 2)",
+        "measured": 1.9971412451884192,
+        "tolerance": "within 1%",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "lcdm_growth",
+        "name": "Structure grows as predicted (ΛCDM)",
+        "description": "Same test with dark energy.",
+        "config": "1B · fundamental mode, flat ΛCDM",
+        "metric": "growth ratio (expected 1.9993)",
+        "measured": 1.9964154301771835,
+        "tolerance": "within 1%",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "initial_power",
+        "name": "Initial conditions have the right strength",
+        "description": "Average initial power over 1,024 random seeds matches the input spectrum.",
+        "config": "1B · three axial mode pairs",
+        "metric": "worst ratio to input",
+        "measured": 1.014431990265656,
+        "tolerance": "within 10%",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "power_growth",
+        "name": "Early fluctuations grow correctly",
+        "description": "Power on the largest modes grows as the square of the growth factor.",
+        "config": "1B · CAMB-shaped early field",
+        "metric": "max relative error",
+        "measured": 0.235,
+        "tolerance": "< 2%",
+        "passed": true,
+        "required": true,
+        "unit": "%"
+      },
+      {
+        "test": "periodicity_mass",
+        "name": "Wrap-around space and mass conservation",
+        "description": "Shifting by one box leaves forces unchanged; the mesh neither creates nor loses mass.",
+        "config": "1B · unit box",
+        "metric": "max force change",
+        "measured": 4.401860820291148e-17,
+        "tolerance": "≤ 1e−12",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "time_order",
+        "name": "Accuracy improves with smaller time steps",
+        "description": "Three time resolutions show second-order convergence.",
+        "config": "1B · three-level time study",
+        "metric": "observed order",
+        "measured": 1.9997296557202646,
+        "tolerance": "1.8 – 2.2",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "energy",
+        "name": "Cosmic energy balance",
+        "description": "Layzer–Irvine energy balance in the fine PM run.",
+        "config": "1B · 32³ particles, 64³ mesh, weak field, interlaced CIC",
+        "metric": "residual / integrated work",
+        "measured": 0.6438,
+        "tolerance": "< 1%",
+        "passed": true,
+        "required": true,
+        "unit": "%"
+      },
+      {
+        "test": "restart",
+        "name": "Stopping and resuming gives identical results",
+        "description": "A fresh process reproduces the uninterrupted run bit for bit.",
+        "config": "1B · 40 + 60 steps",
+        "metric": "bitwise equality",
+        "measured": null,
+        "tolerance": "bit-identical",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      },
+      {
+        "test": "checkpoint_semantics",
+        "name": "Inconsistent checkpoints are rejected",
+        "description": "Checkpoints with a wrong hash, epoch, ID set, shape, type, range, mass or version are refused (11 malformed cases).",
+        "config": "1B · schema v2",
+        "metric": "rejection",
+        "measured": null,
+        "tolerance": "rejected",
+        "passed": true,
+        "required": true,
+        "unit": ""
+      }
+    ]
+  },
+  "updated_at": "2026-12-08T01:05:00Z"
+}
