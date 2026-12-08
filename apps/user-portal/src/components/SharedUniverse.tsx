@@ -40,7 +40,7 @@ export default function SharedUniverse() {
             <div className="stack" style={{ gap: 6 }}>
               <div className="num">{t("Step")} {p.step}{p.total_steps ? ` / ${p.total_steps}` : ""} · z = {fmtZ(zOf(p.a))}</div>
               <Bar value={expansion} />
-              <div className="faint" style={{ fontSize: 12 }}>{t("From z = 49 to today")}</div>
+              <div className="faint" style={{ fontSize: 12 }}>{sim.target_a >= 0.999 ? t("From z = {{z0}} to today", { z0: fmtZ(1 / 0.02 - 1) }) : t("From z = {{z0}} to z = {{z1}}", { z0: fmtZ(1 / 0.02 - 1), z1: fmtZ(zOf(sim.target_a)) })}</div>
             </div>
             <div className="stack" style={{ gap: 6 }}>
               <div>{t("This step")}: {t(PHASE[p.phase])}</div>
