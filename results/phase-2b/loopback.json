@@ -1,0 +1,266 @@
+{
+  "normal": {
+    "metrics": {
+      "bytes_sent": 1174476760,
+      "bytes_received": 419468434,
+      "compute_worker_seconds": 2.9734170890660607,
+      "transport_and_wait_worker_seconds": 2.834206622930651,
+      "reduce_fft_seconds": 1.9575838369783014,
+      "max_mass_error": 1.1102230246251565e-16,
+      "reassignments": 0,
+      "heartbeats": 0,
+      "cached": 0,
+      "failed_lease_seconds": 0.0,
+      "failed_bytes_sent": 0,
+      "failed_bytes_received": 0
+    },
+    "step_errors": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "reuse_max_p": 0.0
+  },
+  "limited": {
+    "metrics": {
+      "bytes_sent": 1841796,
+      "bytes_received": 659123,
+      "compute_worker_seconds": 0.007369331993686501,
+      "transport_and_wait_worker_seconds": 0.25165233600273496,
+      "reduce_fft_seconds": 0.005724666996684391,
+      "max_mass_error": 0.0,
+      "reassignments": 0,
+      "heartbeats": 0,
+      "cached": 0,
+      "failed_lease_seconds": 0.0,
+      "failed_bytes_sent": 0,
+      "failed_bytes_received": 0
+    },
+    "step_errors": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "reuse_max_p": null
+  },
+  "disconnect": {
+    "metrics": {
+      "bytes_sent": 1841796,
+      "bytes_received": 659126,
+      "compute_worker_seconds": 0.006616084996494465,
+      "transport_and_wait_worker_seconds": 0.007975040993187577,
+      "reduce_fft_seconds": 0.005194165991269983,
+      "max_mass_error": 0.0,
+      "reassignments": 1,
+      "heartbeats": 0,
+      "cached": 0,
+      "failed_lease_seconds": 0.0010050830023828894,
+      "failed_bytes_sent": 213453,
+      "failed_bytes_received": 0
+    },
+    "step_errors": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "reuse_max_p": null
+  },
+  "stall": {
+    "metrics": {
+      "bytes_sent": 1841796,
+      "bytes_received": 659123,
+      "compute_worker_seconds": 0.00960087602288695,
+      "transport_and_wait_worker_seconds": 0.011984830976871308,
+      "reduce_fft_seconds": 0.0046975410004961304,
+      "max_mass_error": 0.0,
+      "reassignments": 1,
+      "heartbeats": 0,
+      "cached": 0,
+      "failed_lease_seconds": 0.5013370419983403,
+      "failed_bytes_sent": 213453,
+      "failed_bytes_received": 0
+    },
+    "step_errors": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "reuse_max_p": null
+  },
+  "duplicate": {
+    "metrics": {
+      "bytes_sent": 1841796,
+      "bytes_received": 659123,
+      "compute_worker_seconds": 0.009027875981701072,
+      "transport_and_wait_worker_seconds": 0.011638541014690418,
+      "reduce_fft_seconds": 0.005388083998695947,
+      "max_mass_error": 0.0,
+      "reassignments": 1,
+      "heartbeats": 0,
+      "cached": 0,
+      "failed_lease_seconds": 0.00030662499921163544,
+      "failed_bytes_sent": 16768,
+      "failed_bytes_received": 16631
+    },
+    "step_errors": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "reuse_max_p": null
+  },
+  "heartbeat": {
+    "metrics": {
+      "bytes_sent": 1841796,
+      "bytes_received": 659418,
+      "compute_worker_seconds": 0.024175875027140137,
+      "transport_and_wait_worker_seconds": 2.430445375975978,
+      "reduce_fft_seconds": 0.01176929199573351,
+      "max_mass_error": 0.0,
+      "reassignments": 0,
+      "heartbeats": 2,
+      "cached": 0,
+      "failed_lease_seconds": 0.0,
+      "failed_bytes_sent": 0,
+      "failed_bytes_received": 0
+    },
+    "step_errors": [
+      [
+        0.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        0.0
+      ]
+    ],
+    "reuse_max_p": null
+  }
+}

@@ -1,0 +1,1 @@
+{"bytes_sent": 1841736, "bytes_received": 659124, "compute_worker_seconds": 0.00480429198796628, "transport_and_wait_worker_seconds": 0.006763249017240014, "reduce_fft_seconds": 0.002598417006083764, "max_mass_error": 0.0, "reassignments": 0, "heartbeats": 0, "cached": 0, "failed_lease_seconds": 0.0, "failed_bytes_sent": 0, "failed_bytes_received": 0}
