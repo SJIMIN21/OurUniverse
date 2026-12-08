@@ -1,0 +1,44 @@
+[
+  {
+    "width": 16,
+    "strategy": "full",
+    "seconds": 0.007576305666589178,
+    "peak_bytes": 6853272,
+    "error": 0.0
+  },
+  {
+    "width": 16,
+    "strategy": "slab",
+    "seconds": 0.009828652667541368,
+    "peak_bytes": 6123944,
+    "error": 2.0120437699184318e-14
+  },
+  {
+    "width": 8,
+    "strategy": "full",
+    "seconds": 0.006785763999990498,
+    "peak_bytes": 6803048,
+    "error": 0.0
+  },
+  {
+    "width": 8,
+    "strategy": "slab",
+    "seconds": 0.007760069333016872,
+    "peak_bytes": 4605664,
+    "error": 1.9388916960160245e-14
+  },
+  {
+    "width": 4,
+    "strategy": "full",
+    "seconds": 0.0065908193331173,
+    "peak_bytes": 6778496,
+    "error": 0.0
+  },
+  {
+    "width": 4,
+    "strategy": "slab",
+    "seconds": 0.006977583332627546,
+    "peak_bytes": 3847008,
+    "error": 1.9206213388287726e-14
+  }
+]

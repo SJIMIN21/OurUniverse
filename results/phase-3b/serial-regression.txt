@@ -1,0 +1,5 @@
+orbit 0 order 1.9999378923673206
+orbit 0.3 order 2.0002545122613156
+10 orbit peak relative energy 3.5435365752789494e-10
+16/32 fundamental growth 1.997139557213641
+restart 40+60 bitwise, corrupted checkpoint rejection: PASS
