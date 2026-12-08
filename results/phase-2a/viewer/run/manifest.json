@@ -1,0 +1,27 @@
+{
+  "format": "universe-viewer/1",
+  "source": "simulation_checkpoint",
+  "run": "run",
+  "step": 20,
+  "a": 0.04,
+  "box_mpc_h": 64.0,
+  "particles_per_side": 32,
+  "mesh": 64,
+  "engine_build": null,
+  "engine_version": "pm-interlaced-cic-1",
+  "positions_sha256": "6b49975aa5d50021d491b829d7cd5a448c834abe708e9a2f9959399d55f69760",
+  "lods": [
+    {
+      "level": 0,
+      "particle_count": 8192,
+      "positions": "lod0.pos.f32",
+      "ids": "lod0.ids.u32"
+    },
+    {
+      "level": 1,
+      "particle_count": 32768,
+      "positions": "lod1.pos.f32",
+      "ids": "lod1.ids.u32"
+    }
+  ]
+}

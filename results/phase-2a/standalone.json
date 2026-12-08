@@ -1,0 +1,12 @@
+{
+  "bytes_sent": 1174517436,
+  "bytes_received": 419493272,
+  "retries": 0,
+  "duplicate_rejections": 0,
+  "reduce_fft_seconds": 2.039127123032813,
+  "dispatch_seconds": 13.081519880965061,
+  "worker_peak_mib": 179.234375,
+  "max_mass_error": 1.1102230246251565e-16,
+  "coordinator_peak_mib": 288.84375,
+  "wall_seconds": 15.537622040996212
+}
