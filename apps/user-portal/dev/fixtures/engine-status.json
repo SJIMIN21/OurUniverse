@@ -1,7 +1,7 @@
 {
-  "phase": "Phase 2B",
-  "phase_title": "Many computers, one universe (network test)",
-  "summary": "The gravity engine passed all nine Phase 1B checks on one computer. In Phase 2A, separate worker processes computed one universe and matched the single-computer result exactly. In Phase 2B the same calculation ran across authenticated, encrypted network connections on one test machine, including dropped and stalled workers, and still matched exactly. Real multi-computer runs and the split into large-scale and local gravity come next.",
+  "phase": "Phase 3E",
+  "phase_title": "Large-scale and local gravity split (research)",
+  "summary": "The gravity engine passed all nine Phase 1B checks on one computer, and Phases 2A and 2B showed that separate workers, including over encrypted network connections on one test machine, reproduce it exactly. Phase 3 is researching how to split gravity into a large-scale and a local part so that computers can work on regions independently. The latest step (3E) compared the engine with the independent GADGET-4 code. None of the Phase 3 candidates has replaced the accepted engine yet.",
   "units": {
     "length": "Mpc/h",
     "time": "1/H0"
@@ -30,7 +30,7 @@
     {
       "stage": "3",
       "title": "Large-scale and local gravity split",
-      "state": "planned"
+      "state": "in_progress"
     },
     {
       "stage": "4",
@@ -68,7 +68,8 @@
       "Accepted scope: early linear regime (fundamental modes k ≈ 0.098 h/Mpc, a = 0.02–0.04). Late nonlinear structure, the full k range and cross-hardware reproducibility are not certified yet (results/fix-1b/report.md).",
       "The reference run shown in Explore (results/run) was computed before this fix (single CIC grid, checkpoint schema v1).",
       "Initial conditions: CAMB linear spectrum (h = 0.674, Ωm = 0.315, Ωb = 0.049, As = 2.1e−9, ns = 0.965), seed 42.",
-      "Phase 2A (feature/distributed-pm @ 3891c9e) and Phase 2B loopback (feature/remote-pm @ 6fc4625) results are read from Codex's branches with git archive; see results/phase-2a/report.md and results/phase-2b/report.md. Phase 2B used one host; WAN, NAT and cross-hardware reproducibility are not measured yet."
+      "Phase 2A (feature/distributed-pm @ 3891c9e) and Phase 2B loopback (feature/remote-pm @ 6fc4625) results are read from Codex's branches with git archive; see results/phase-2a/report.md and results/phase-2b/report.md. Phase 2B used one host; WAN, NAT and cross-hardware reproducibility are not measured yet.",
+      "Phase 3A–3E are research results on Codex's branches (listed under Research). The engine used for runs and for the visualization reference run is unchanged (pm-interlaced-cic-1)."
     ],
     "validation": [
       {
@@ -229,5 +230,42 @@
       }
     ]
   },
-  "updated_at": "2026-12-08T01:05:00Z"
+  "updated_at": "2026-12-09T04:00:00Z",
+  "research": [
+    {
+      "phase": "3A",
+      "title": "Global–local gravity on two regions",
+      "finding": "Two regions advanced separately reproduce the single-computer force field to 2×10⁻¹⁴ when no cutoff is applied. One computer only; no network test.",
+      "decision": "Experiment",
+      "source": "feature/global-local-gravity @ b4c883f, results/phase-3a/report.md"
+    },
+    {
+      "phase": "3B",
+      "title": "How local can local gravity be",
+      "finding": "Four ways of cutting the short-range force were compared; candidate D passed 4 of 6 preregistered development cases, the others 0.",
+      "decision": "D kept as research candidate",
+      "source": "feature/gravity-kernel-locality @ fa44d4e, results/phase-3b/report.md"
+    },
+    {
+      "phase": "3C",
+      "title": "Accuracy at full strength",
+      "finding": "With the original CAMB amplitude, the two-region D run missed the 1% cosmic-energy-balance limit on a fresh test seed (1.27% early, 1.63% through today).",
+      "decision": "D stays experimental",
+      "source": "feature/gravity-convergence @ 7ab1ece, results/phase-3c/report.md"
+    },
+    {
+      "phase": "3D",
+      "title": "Smoother gravity candidates",
+      "finding": "The TSC-S force met the trajectory limits in all 10 development and both held-out runs; PCS-S has smaller force errors.",
+      "decision": "TSC-S as research reference; engine not switched",
+      "source": "feature/conservative-pm @ e9d171b, results/phase-3d/report.md"
+    },
+    {
+      "phase": "3E",
+      "title": "Comparison with an external code (GADGET-4)",
+      "finding": "Against official GADGET-4 TreePM in a 64 Mpc/h box, the accepted engine's density field at today's epoch is the closest of the three (correlation 0.87 at 32³ vs 0.47 for TSC-S and PCS-S; 12 vs 12 halos). PCS-S has 33× smaller force error than TSC-S at 1.7× the cost.",
+      "decision": "Benchmark only; no new acceptance gate",
+      "source": "feature/external-solver-benchmark @ 31e6cb7, results/phase-3e/report.md"
+    }
+  ]
 }

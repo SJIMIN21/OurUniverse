@@ -353,7 +353,17 @@ export interface EngineStatus {
   milestones: EngineMilestone[];
   current_build: EngineBuild | null;
   units: { length: string; time: string };
+  /** Research steps on engine branches that are not (yet) part of the accepted engine. */
+  research?: EngineResearch[];
   updated_at: string;
+}
+
+export interface EngineResearch {
+  phase: string;
+  title: string;
+  finding: string;
+  decision: string;
+  source: string; // branch @ commit, report path
 }
 
 // ---------------------------------------------------------------- worker protocol (dev mock only)

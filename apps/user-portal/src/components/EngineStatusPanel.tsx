@@ -72,6 +72,24 @@ export default function EngineStatusPanel({ compact }: { compact?: boolean }) {
           ))}
         </div>
       )}
+      {!compact && data.research && data.research.length > 0 && (
+        <details>
+          <summary>{t("Research in progress")} · {t("Phase")} {data.research[0].phase}–{data.research[data.research.length - 1].phase} ›</summary>
+          <p className="faint" style={{ fontSize: 12, margin: "8px 0 0" }}>{t("Results from the engine team's research branches. They are not part of the accepted engine that runs simulations.")}</p>
+          <div className="list" style={{ marginTop: 8 }}>
+            {data.research.map((r) => (
+              <div key={r.phase} className="list-item" style={{ alignItems: "flex-start" }}>
+                <div>
+                  <div><span className="num faint">{r.phase}</span> · {t(r.title)}</div>
+                  <div className="faint" style={{ fontSize: 13 }}>{t(r.finding)}</div>
+                  <div className="faint num" style={{ fontSize: 11, marginTop: 2 }}>{r.source}</div>
+                </div>
+                <span className="badge" style={{ whiteSpace: "nowrap", color: "var(--warn)" }}>{t(r.decision)}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
       {b && (
         <details>
           <summary>{t("Verification checks")} ({b.validation.length}) ›</summary>
