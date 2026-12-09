@@ -90,7 +90,7 @@ export function VizBadge({ prov, validation }: { prov: Provenance | null; valida
   const { t } = useTranslation();
   if (prov === "live" && validation !== "passed")
     return (
-      <span className="badge" style={{ color: "#9fd3ff", borderColor: "rgba(138,180,255,.35)" }} title={t("Real output of the UNIVERSE engine, computed on one computer. Not yet accepted through distributed verification.")}>
+      <span className="badge info" title={t("Real output of the UNIVERSE engine, computed on one computer. Not yet accepted through distributed verification.")}>
         {t("Real engine output · not yet verified")}
       </span>
     );

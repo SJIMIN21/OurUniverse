@@ -82,7 +82,7 @@ export default function DistributedReportPanel({ sim }: { sim: Simulation }) {
       </div>
       <div className="row">
         {r.verdict && (
-          <span className="badge" style={{ color: r.verdict === "pass" ? "var(--good)" : "var(--bad)" }}>
+          <span className={`badge ${r.verdict === "pass" ? "good" : "bad"}`}>
             {r.verdict === "pass" ? t("Engine report: pass") : t("Engine report: fail")}
           </span>
         )}

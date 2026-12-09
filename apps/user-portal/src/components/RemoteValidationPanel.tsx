@@ -24,7 +24,7 @@ export default function RemoteValidationPanel() {
             {t("Two worker programs computed one universe over encrypted connections. Even when a worker dropped out or stalled, its part was handed to the other one and the result still matched the single-computer engine exactly.")}
           </p>
         </div>
-        <span className="badge" style={{ color: data.verdict === "pass" ? "var(--good)" : "var(--bad)" }}>
+        <span className={`badge ${data.verdict === "pass" ? "good" : "bad"}`}>
           {data.verdict === "pass" ? t("All checks pass") : t("A check failed")}
         </span>
       </div>

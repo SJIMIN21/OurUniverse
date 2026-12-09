@@ -52,11 +52,11 @@ export default function EngineStatusPanel({ compact }: { compact?: boolean }) {
       </div>
       {b && (
         <div className="row">
-          <span className="badge" style={b.scientific_status === "accepted" ? { color: "var(--good)" } : { color: "var(--warn)" }}>
+          <span className={`badge ${b.scientific_status === "accepted" ? "good" : "warn"}`}>
             {b.scientific_status === "accepted" ? t("Scientifically accepted") : t("Not yet scientifically accepted")}
           </span>
           <span className="badge">{b.ic_spectrum === "lcdm_calibrated" ? t("Calibrated ΛCDM initial conditions") : t("Illustrative initial spectrum")}</span>
-          <span className="badge">
+          <span className={`badge ${failed ? "bad" : notRun ? "warn" : "good"}`}>
             {failed ? `${failed} ${t("required check failing")}` : notRun ? `${notRun} ${t("checks not run")}` : t("All required checks pass")}
           </span>
         </div>
@@ -84,7 +84,7 @@ export default function EngineStatusPanel({ compact }: { compact?: boolean }) {
                   <div className="faint" style={{ fontSize: 13 }}>{t(r.finding)}</div>
                   <div className="faint num" style={{ fontSize: 11, marginTop: 2 }}>{r.source}</div>
                 </div>
-                <span className="badge" style={{ whiteSpace: "nowrap", color: "var(--warn)" }}>{t(r.decision)}</span>
+                <span className="badge warn" style={{ whiteSpace: "normal", maxWidth: 220, textAlign: "left" }}>{t(r.decision)}</span>
               </div>
             ))}
           </div>
