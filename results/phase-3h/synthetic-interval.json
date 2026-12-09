@@ -1,0 +1,167 @@
+{
+  "scope": "synthetic one-interval short-range-only diagnostic; not cosmological IC, no global PM, no acceptance",
+  "seed": 738251,
+  "box": 192,
+  "n": 24,
+  "mesh": 96,
+  "a": 0.5,
+  "b": 0.5155172564941424,
+  "buffer": 13.5,
+  "eta": 0.01,
+  "rows": [
+    {
+      "domains": 2,
+      "owner_counts": [
+        6899,
+        6925
+      ],
+      "included_counts": [
+        8698,
+        8696
+      ],
+      "ghost_per_owner": 0.2582465277777778,
+      "peak_fraction": 0.6291956018518519,
+      "static_force_rms": 1.5730866541055788e-16,
+      "full_pairs": 108087,
+      "duplicated_tile_pairs": 131005,
+      "tile_pair_counts": [
+        65396,
+        65609
+      ],
+      "tile_seconds": [
+        0.4084798780000085,
+        0.42195117600002163
+      ],
+      "sequential_tile_s": 0.8304310540000301,
+      "ideal_parallel_tile_s": 0.42195117600002163,
+      "load_imbalance": 1.0162220547210083,
+      "payload_bytes": 2304816,
+      "independent_substeps": [
+        13,
+        13
+      ],
+      "union_substeps": 13,
+      "independent_momentum": 3.707318008060317e-10,
+      "shared_clock_momentum": 3.707318008060317e-10,
+      "global_same_clock_momentum": 2.808296897886073e-18,
+      "independent_vs_shared_position_rms": 0,
+      "shared_vs_global_position_rms": 2.816915465202407e-10
+    },
+    {
+      "domains": 4,
+      "owner_counts": [
+        3412,
+        3487,
+        3462,
+        3463
+      ],
+      "included_counts": [
+        5223,
+        5261,
+        5268,
+        5201
+      ],
+      "ghost_per_owner": 0.5156973379629629,
+      "peak_fraction": 0.3810763888888889,
+      "static_force_rms": 1.7128678148937438e-16,
+      "full_pairs": 108087,
+      "duplicated_tile_pairs": 153347,
+      "tile_pair_counts": [
+        37839,
+        38759,
+        38910,
+        37839
+      ],
+      "tile_seconds": [
+        0.15096143499999926,
+        0.24891619500002093,
+        0.2487846779999927,
+        0.1720877690000009
+      ],
+      "sequential_tile_s": 0.8207500770000138,
+      "ideal_parallel_tile_s": 0.24891619500002093,
+      "load_imbalance": 1.2131156705332444,
+      "payload_bytes": 2618008,
+      "independent_substeps": [
+        8,
+        13,
+        13,
+        8
+      ],
+      "union_substeps": 13,
+      "independent_momentum": 1.6443981174605068e-9,
+      "shared_clock_momentum": 6.259939628584509e-10,
+      "global_same_clock_momentum": 2.808296897886073e-18,
+      "independent_vs_shared_position_rms": 2.040558455031571e-7,
+      "shared_vs_global_position_rms": 2.935146380868991e-10
+    },
+    {
+      "domains": 8,
+      "owner_counts": [
+        1686,
+        1726,
+        1755,
+        1732,
+        1725,
+        1737,
+        1759,
+        1704
+      ],
+      "included_counts": [
+        3489,
+        3525,
+        3505,
+        3554,
+        3541,
+        3499,
+        3498,
+        3489
+      ],
+      "ghost_per_owner": 1.0326967592592593,
+      "peak_fraction": 0.25708912037037035,
+      "static_force_rms": 1.3557263396612138e-16,
+      "full_pairs": 108087,
+      "duplicated_tile_pairs": 198639,
+      "tile_pair_counts": [
+        24450,
+        24779,
+        24647,
+        25482,
+        25479,
+        24600,
+        24685,
+        24517
+      ],
+      "tile_seconds": [
+        0.10753472599998304,
+        0.04835263699999359,
+        0.04794187999999622,
+        0.1498322389999771,
+        0.15267698200000268,
+        0.04698889900001291,
+        0.04865009299999201,
+        0.10066099300001952
+      ],
+      "sequential_tile_s": 0.7026384489999771,
+      "ideal_parallel_tile_s": 0.15267698200000268,
+      "load_imbalance": 1.7383276672923165,
+      "payload_bytes": 3246944,
+      "independent_substeps": [
+        8,
+        4,
+        4,
+        13,
+        13,
+        4,
+        4,
+        8
+      ],
+      "union_substeps": 13,
+      "independent_momentum": 2.5225086495586216e-9,
+      "shared_clock_momentum": 2.685705432862448e-10,
+      "global_same_clock_momentum": 2.808296897886073e-18,
+      "independent_vs_shared_position_rms": 3.6355030033842177e-7,
+      "shared_vs_global_position_rms": 4.3059186090868186e-10
+    }
+  ]
+}
