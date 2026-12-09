@@ -1,0 +1,35 @@
+{
+  "substeps": 1070,
+  "short_calls": 1598,
+  "rejected": 16,
+  "peak_fraction": 0.8136574074074074,
+  "ghosts": 229708,
+  "owners": 442368,
+  "bytes": 83915296,
+  "outer": 256,
+  "seed": 913457,
+  "eta": 0.01,
+  "buffer": 13.5,
+  "pm_solves": 257,
+  "ghost_per_owner": 0.5192690248842593,
+  "compute_s": 15.607014508030261,
+  "wall_with_audit_s": 17.32068837499537,
+  "worker_peak_traced_bytes": [
+    1813920,
+    1863599
+  ],
+  "energy": {
+    "samples": 257,
+    "integral_T_da": 3.9125849400620125,
+    "residual": -0.0015500737482381233,
+    "normalized": -0.0003961763826176654,
+    "legacy": -0.0003887008937427737
+  },
+  "endpoint_force_errors": [
+    5.41248987183145e-06,
+    0.00022495667904668225,
+    1.6237400192062456e-05
+  ],
+  "identities": true,
+  "momentum": 5.775268754291364e-09
+}

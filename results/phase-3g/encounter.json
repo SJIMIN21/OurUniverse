@@ -1,0 +1,27 @@
+{
+  "closest": 0.3011964526965027,
+  "support": 0.5599999999999999,
+  "rows": [
+    {
+      "eta": 0.04,
+      "substeps": 13,
+      "rejected": 2,
+      "position_rms": 0.0009630323745265657,
+      "momentum_rms": 0.013115819324185056
+    },
+    {
+      "eta": 0.01,
+      "substeps": 25,
+      "rejected": 2,
+      "position_rms": 0.0002583969850791779,
+      "momentum_rms": 0.00310048389517967
+    },
+    {
+      "eta": 0.0025,
+      "substeps": 50,
+      "rejected": 3,
+      "position_rms": 6.48441502767693e-05,
+      "momentum_rms": 0.0007716285586839729
+    }
+  ]
+}
