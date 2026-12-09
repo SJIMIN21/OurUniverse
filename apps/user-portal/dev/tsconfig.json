@@ -1,0 +1,7 @@
+{
+  "compilerOptions": {
+    "target": "ES2022", "module": "ESNext", "moduleResolution": "Bundler", "strict": true, "skipLibCheck": true,
+    "isolatedModules": true, "noEmit": true, "allowImportingTsExtensions": false, "types": ["node"], "lib": ["ES2022", "DOM"]
+  },
+  "include": ["*.ts", "../src/api/types.ts"]
+}

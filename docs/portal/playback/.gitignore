@@ -1,0 +1,5 @@
+# Raw recordings from scripts/e2e/playback-check.mjs stay local; only summaries and selected images are committed.
+*/frames/
+*/frames.json
+*/timeline.json
+*/requests.json
