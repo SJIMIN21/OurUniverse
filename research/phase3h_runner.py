@@ -139,6 +139,7 @@ def regional(root,n,seed,name):
     initial_pm_seconds=perf_counter()-start
     energies=[energy(s,w+op.pairs(s.x)[1])]
     states=[(s.x,s.p)]
+    short_endpoints=[]
     rows=[]
     for b in ticks[1:]:
         coordinator_start=perf_counter()
@@ -148,7 +149,8 @@ def regional(root,n,seed,name):
         coordinator_seconds=perf_counter()-coordinator_start
         parts=[]
         workers=[]
-        for j,(own,inc) in [(j,m) for j,m in enumerate(masks) if m[0].any()]:
+        applied_short=np.empty_like(s.x)
+        for j,(own,inc) in filter(lambda jm: jm[1][0].any(),enumerate(masks)):
             local=ProfilePairs(op)
             stats=dict(substeps=0,short_calls=0,rejected=0)
             last={}
@@ -158,6 +160,7 @@ def regional(root,n,seed,name):
             x,p=tile(local,s.x[inc],half[inc],long[inc],own[inc],s.a,b,ETA,stats,capture)
             elapsed=perf_counter()-tic
             parts.append(State(x,p,b,s.ids[own],s.mass[own],s.step+1))
+            applied_short[own]=last['g']
             workers.append(dict(domain=j,owners=int(own.sum()),included=int(inc.sum()),
                 substeps=stats['substeps'],rejected=stats['rejected'],calls=local.calls,
                 pairs=local.pair_evaluations,force_seconds=local.force_seconds,
@@ -178,7 +181,9 @@ def regional(root,n,seed,name):
             momentum=float(np.linalg.norm((s.p-ini.p).mean(axis=0))/np.sqrt(np.mean(np.sum(s.p*s.p,axis=1))))))
         energies.append(energy(s,w+op.pairs(s.x)[1]))
         states.append((s.x,s.p))
-    np.savez(path/'states.npz',states=states,a=ticks,ids=s.ids,mass=s.mass)
+        short_endpoints.append(applied_short)
+    np.savez(path/'states.npz',states=states,a=ticks,ids=s.ids,mass=s.mass,
+             short_endpoints=short_endpoints)
     write_json(path/'metrics.json',dict(n=n,seed=seed,shape=shape,outer=OUTER,eta=ETA,buffer=BUFFER,
         initial_pm_seconds=initial_pm_seconds,rows=rows,energy=measure(energies),energies=energies,
         scope='sequential on one host; pair counting excluded from compute estimates; no network'))
