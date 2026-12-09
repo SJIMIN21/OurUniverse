@@ -1,7 +1,7 @@
 {
-  "phase": "Phase 3E",
+  "phase": "Phase 3G",
   "phase_title": "Large-scale and local gravity split (research)",
-  "summary": "The gravity engine passed all nine Phase 1B checks on one computer, and Phases 2A and 2B showed that separate workers, including over encrypted network connections on one test machine, reproduce it exactly. Phase 3 is researching how to split gravity into a large-scale and a local part so that computers can work on regions independently. The latest step (3E) compared the engine with the independent GADGET-4 code. None of the Phase 3 candidates has replaced the accepted engine yet.",
+  "summary": "The gravity engine passed all nine Phase 1B checks on one computer, and Phases 2A and 2B showed that separate workers, including over encrypted network connections on one test machine, reproduce it exactly. Phase 3 is researching how to split gravity into a large-scale and a local part so that computers can work on regions independently. In the latest step (3G), two regions each kept their own clock between shared gravity updates and passed the accuracy checks on a development seed and an independent one, in a small 1,728-particle universe evolved from z = 49 to today. This is a research setting, not yet approved for production runs.",
   "units": {
     "length": "Mpc/h",
     "time": "1/H0"
@@ -230,7 +230,7 @@
       }
     ]
   },
-  "updated_at": "2026-12-09T04:00:00Z",
+  "updated_at": "2026-12-09T04:40:00Z",
   "research": [
     {
       "phase": "3A",
@@ -266,6 +266,20 @@
       "finding": "Against official GADGET-4 TreePM in a 64 Mpc/h box, the accepted engine's density field at today's epoch is the closest of the three (correlation 0.87 at 32³ vs 0.47 for TSC-S and PCS-S; 12 vs 12 halos). PCS-S has 33× smaller force error than TSC-S at 1.7× the cost.",
       "decision": "Benchmark only; no new acceptance gate",
       "source": "feature/external-solver-benchmark @ 31e6cb7, results/phase-3e/report.md"
+    },
+    {
+      "phase": "3F",
+      "title": "Matching a standard force law",
+      "finding": "The pair correction reproduces the intended periodic force to 0.004% at sampled positions, but the fixed two-region run failed the density and energy checks on both seeds, and its buffer copied the whole box to each region.",
+      "decision": "Research only",
+      "source": "feature/scalable-regional-gravity @ 61e2c78, results/phase-3f/report.md"
+    },
+    {
+      "phase": "3G",
+      "title": "Regions on their own clocks",
+      "finding": "96 Mpc/h box, 1,728 particles, original CAMB amplitude, z = 49 → 0. With 128 shared gravity updates and a 13.5 Mpc/h buffer, both the development seed and an independent seed passed every check: density correlation 0.999997 and 0.9999995 with the time-converged single-computer run, worst boundary force error 0.14%. Fewer updates (64) failed momentum on the independent seed; a 6 Mpc/h buffer gave 63.5% boundary force error. Doubling the box cut copied neighbour particles per owned particle from 0.58 to 0.24 in a snapshot test.",
+      "decision": "Research setting for the next larger run; production approval on hold",
+      "source": "feature/scalable-regional-gravity @ d673564, results/phase-3g/report.md"
     }
   ]
 }
