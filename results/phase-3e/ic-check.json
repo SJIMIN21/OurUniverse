@@ -1,0 +1,50 @@
+[
+  {
+    "n": 16,
+    "solver": "production",
+    "max_periodic_dx": 0.0,
+    "max_dp": 6.938893903907228e-18,
+    "particle_mass_msun_h": 5593898168573.12,
+    "count": 4096
+  },
+  {
+    "n": 16,
+    "solver": "TSC-S",
+    "max_periodic_dx": 0.0,
+    "max_dp": 6.938893903907228e-18,
+    "particle_mass_msun_h": 5593898168573.12,
+    "count": 4096
+  },
+  {
+    "n": 16,
+    "solver": "PCS-S",
+    "max_periodic_dx": 0.0,
+    "max_dp": 6.938893903907228e-18,
+    "particle_mass_msun_h": 5593898168573.12,
+    "count": 4096
+  },
+  {
+    "n": 32,
+    "solver": "production",
+    "max_periodic_dx": 0.0,
+    "max_dp": 1.3877787807814457e-17,
+    "particle_mass_msun_h": 699237271071.64,
+    "count": 32768
+  },
+  {
+    "n": 32,
+    "solver": "TSC-S",
+    "max_periodic_dx": 0.0,
+    "max_dp": 1.3877787807814457e-17,
+    "particle_mass_msun_h": 699237271071.64,
+    "count": 32768
+  },
+  {
+    "n": 32,
+    "solver": "PCS-S",
+    "max_periodic_dx": 0.0,
+    "max_dp": 1.3877787807814457e-17,
+    "particle_mass_msun_h": 699237271071.64,
+    "count": 32768
+  }
+]

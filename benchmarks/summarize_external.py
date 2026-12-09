@@ -1,5 +1,4 @@
 """Collect measured run metrics, verifying the native cosmological IC contract."""
-import csv
 import json
 from pathlib import Path
 import sys
@@ -31,12 +30,13 @@ def summarize(root,out):
             perf.append({k:d[k] for k in ['n','solver','wall_seconds','peak_mib','force_seconds','force_calls']})
         timed=root/f'timed{n}'
         timing=json.loads((timed/'timing.json').read_text())
-        with (timed/'output/cpu.csv').open() as f:
-            last=list(csv.DictReader(f,skipinitialspace=True))[-1]
+        final_block=(timed/'output/cpu.txt').read_text().rsplit('Step ',1)[1]
+        timers={fields[0]:float(fields[3]) for line in final_block.splitlines()
+                if (fields:=line.split()) and fields[0] in ('treegrav','pm_grav')}
         log=(timed/'run.log').read_text()
         assert 'Final time=1 reached' in log
-        perf.append(dict(n=n,solver='GADGET-4',**timing,tree_seconds=float(last['CPU_TREE2']),
-            pm_seconds=float(last['CPU_PM_GRAVITY2']),tree_calls=log.count('GRAVTREE: tree-forces are calculated'),
+        perf.append(dict(n=n,solver='GADGET-4',**timing,tree_seconds=timers['treegrav'],
+            pm_seconds=timers['pm_grav'],tree_calls=log.count('GRAVTREE: tree-forces are calculated'),
             pm_calls=log.count('PM-PERIODIC: Starting periodic PM calculation')))
     for name,data in [('performance',perf),('ic-check',checks)]:
         (out/f'{name}.json').write_text(json.dumps(data,indent=2)+'\n')

@@ -96,7 +96,7 @@ def measure(root,out,n):
         axes[0,1].plot(np.arange(1,len(pk)+1)*2*np.pi/c.box,rows[-1]['power_ratio'],label=s)
         axes[1,0].plot(a,[r['density_r'] for r in rows],label=s)
         axes[1,1].plot(a,residual,label=s)
-        panels[0,j].imshow(np.log10(1+d.mean(axis=2)),vmin=-1,vmax=1,origin='lower')
+        panels[0,j].imshow(np.log10(np.maximum(.1,1+d.mean(axis=2))),vmin=-1,vmax=1,origin='lower')
         panels[0,j].set_title(s)
     for ax,title in zip(axes.flat,['Fundamental shell growth / linear prediction','Final raw CIC power / '+reference,'Density correlation with '+reference,'Integrated Layzer–Irvine residual']):
         ax.set_title(title)
