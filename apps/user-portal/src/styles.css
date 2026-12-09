@@ -98,18 +98,13 @@ main.page { padding: calc(var(--nav-h) + 40px) 24px 80px; max-width: var(--max);
 .link { color: var(--accent); cursor: pointer; background: none; border: 0; padding: 0; }
 
 /* ---------------------------------------------------------------- badges */
-/* Status labels: plain text with a small coloured mark, no pill or outline. The colour sits on the mark only. */
-.badge {
-  --tone: var(--text-3);
-  display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 500; line-height: 1.4;
-  color: var(--text-2); white-space: nowrap;
-}
-.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); flex: none; }
-.badge.good { --tone: var(--good); }
-.badge.bad { --tone: var(--bad); }
-.badge.warn, .badge.mock { --tone: var(--warn); }
-.badge.info { --tone: var(--accent); }
-.badge.example { --tone: #c4a8ff; }
+/* Status labels: plain text. Only the wording's colour carries the status; no pill, outline or marker. */
+.badge { display: inline; font-size: 12px; font-weight: 500; line-height: 1.4; color: var(--text-2); white-space: nowrap; }
+.badge.good { color: var(--good); }
+.badge.bad { color: var(--bad); }
+.badge.warn, .badge.mock { color: var(--warn); }
+.badge.info { color: var(--accent); }
+.badge.example { color: #c4a8ff; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); display: inline-block; flex: none; }
 .dot.on { background: var(--good); box-shadow: 0 0 0 4px rgba(99, 214, 154, 0.15); }
 .dot.warn { background: var(--warn); }
