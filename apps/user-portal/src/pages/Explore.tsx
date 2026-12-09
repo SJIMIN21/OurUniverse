@@ -7,7 +7,7 @@ import { api } from "../api/client";
 import { useApi } from "../lib/useApi";
 import { useAuth } from "../lib/auth";
 import { fmt, fmtZ, zOf } from "../lib/format";
-import { playbackLod } from "../lib/playback";
+import { hudFor, playbackLod, writeHud, type Frame } from "../lib/playback";
 import { usePlayback } from "../lib/usePlayback";
 import MapCanvas from "../components/MapCanvas";
 import UniverseView, { deviceLods, DENSITY_RANGE, DENSITY_STOPS, GROUP_COLORS, type ColorMode, type Highlight, type IdGroup } from "../components/UniverseView";
@@ -72,6 +72,11 @@ export default function Explore() {
   }, [sim?.simulation_id]); // eslint-disable-line react-hooks/exhaustive-deps
   const roleOf = (k: number) => (list.length > 1 && k === 0 ? t("Initial") : k === list.length - 1 ? (sim?.status === "completed" ? t("Final") : t("Latest")) : `${t("Step")} ${list[k].step}`);
 
+  // Steps with nothing to draw in this view still get their redshift etc. in the HUD.
+  useEffect(() => {
+    if (player.shown || !snap) return;
+    writeHud(hudRoot.current, hudFor({ from: { snapshot: snap } as Frame, to: null, t: 0, version: 0 }, sim?.total_steps ?? null));
+  }, [player.shown, snap, sim?.total_steps]);
   const playing = player.playing;
   const loading = player.pending;
 

@@ -66,8 +66,12 @@ export function usePlayback(o: Opts) {
   useEffect(() => {
     if (playing || !o.list.length) return;
     const s = o.list[target];
-    if (!s || !o.playable.includes(target)) return;
     const cur = stateRef.current;
+    if (!s || !o.playable.includes(target)) {
+      // Nothing to draw for this step in this view: clear the canvas instead of leaving another step's data up.
+      if (cur.from) { stateRef.current = { from: null, to: null, t: 0, version: cur.version + 1 }; setShown(null); }
+      return;
+    }
     if (cur.from && !cur.to && cur.from.kind === o.kind && cur.from.snapshot.snapshot_id === s.snapshot_id
       && (cur.from.kind === "map" || cur.from.lod === o.lod)) return;
     let cancelled = false;
@@ -86,11 +90,22 @@ export function usePlayback(o: Opts) {
     let committedAt = performance.now();
     let blendStart: number | null = null;
     let lastFrom: Frame | null = null;
+    let switching = "";
     const tick = (now: number) => {
       const { list, playable, kind, lod, smooth, holdMs } = opts.current;
       const st = stateRef.current;
       const cur = st.from;
-      if (!cur || cur.kind !== kind) { raf = requestAnimationFrame(tick); return; }
+      if (!cur || cur.kind !== kind) {
+        // View switched during playback: load this view's frame at the same point and continue from there.
+        const k = playable.find((p) => p >= (cur?.index ?? 0)) ?? playable[0];
+        if (k === undefined) { setPlaying(false); return; }
+        if (switching !== `${kind}:${k}`) {
+          switching = `${kind}:${k}`;
+          store.current.load(list[k], k, kind, lod).then((f) => { if (opts.current.kind === f.kind) { commit(f); setWant(k); } }, () => setPlaying(false));
+        }
+        raf = requestAnimationFrame(tick);
+        return;
+      }
       if (cur !== lastFrom) { lastFrom = cur; committedAt = now; blendStart = null; prefetch(cur.index); }
       const nextK = playable.find((k) => k > cur.index);
       if (nextK === undefined) { setPlaying(false); return; }
@@ -132,7 +147,7 @@ export function usePlayback(o: Opts) {
 
   const seek = useCallback((k: number) => { setPlaying(false); setWant(k); }, []);
 
-  const pending = !shown || shown.kind !== o.kind || shown.index !== target;
+  const pending = o.playable.includes(target) && (!shown || shown.kind !== o.kind || shown.index !== target);
   const handle: PlayerHandle = { stateRef, hudRoot: o.hudRoot, totalSteps: o.totalSteps };
   return { shown, target, playing, play, seek, pending, error, handle };
 }

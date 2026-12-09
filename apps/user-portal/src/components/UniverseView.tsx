@@ -247,9 +247,16 @@ function PlayerParticles({ player, highlight, mode, groups }: { player: PlayerHa
   useFrame(() => {
     const st = player.stateRef.current;
     const f = st.from;
-    if (!f || f.kind !== "particles") return;
     if (st.version === seen.current.version && colorVersion.current === seen.current.colors) return;
+    if (!f) {
+      // Cleared (another simulation, or a step without particles): draw nothing rather than stale data.
+      seen.current = { version: st.version, colors: colorVersion.current };
+      geom.setDrawRange(0, 0);
+      return;
+    }
+    if (f.kind !== "particles") return;
     seen.current = { version: st.version, colors: colorVersion.current };
+    geom.setDrawRange(0, f.ids.length);
     const to = st.to && st.to.kind === "particles" && st.t > 0 && st.t < 1 ? st.to : null;
     const n = f.ids.length;
     let pa = geom.getAttribute("position") as THREE.BufferAttribute | undefined;

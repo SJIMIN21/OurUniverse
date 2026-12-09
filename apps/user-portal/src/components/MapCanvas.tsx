@@ -16,6 +16,7 @@ export default function MapCanvas({ player, label }: { player: PlayerHandle; lab
       const st = player.stateRef.current;
       const f = st.from;
       const c = ref.current;
+      if (c && !f && st.version !== seen) { seen = st.version; c.style.visibility = "hidden"; }
       if (c && f && f.kind === "map" && st.version !== seen) {
         seen = st.version;
         if (c.width !== f.bitmap.width || c.height !== f.bitmap.height) { c.width = f.bitmap.width; c.height = f.bitmap.height; }
