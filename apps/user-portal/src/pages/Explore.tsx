@@ -22,7 +22,13 @@ export default function Explore() {
   const [params] = useSearchParams();
   const sims = useApi(() => api.simulations(), []);
   const [simId, setSimId] = useState<string | null>(params.get("sim"));
-  const sim = sims.data?.find((s) => s.simulation_id === simId) ?? sims.data?.[0] ?? null;
+  // Without ?sim=, open the most complete real run: a finished reference run that reaches the latest epoch,
+  // then the most particles (the visualization reference run, z = 49 → 0), not the short Phase 2A test.
+  const defaultSim = useMemo(() => {
+    const done = (sims.data ?? []).filter((s) => s.mode === "reference" && s.status === "completed");
+    return [...done].sort((x, y) => y.target_a - x.target_a || y.particles_per_side - x.particles_per_side)[0] ?? sims.data?.[0] ?? null;
+  }, [sims.data]);
+  const sim = sims.data?.find((s) => s.simulation_id === simId) ?? defaultSim;
   const snaps = useApi(async () => (sim ? api.snapshots(sim.simulation_id) : { data: [], provenance: "mock" as Provenance }), [sim?.simulation_id]);
   const list = snaps.data ?? [];
   const [view, setView] = useState<View>("3d");
