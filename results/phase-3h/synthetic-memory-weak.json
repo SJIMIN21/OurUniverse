@@ -1,0 +1,138 @@
+{
+  "scope": "synthetic geometry and one largest-included tile RSS replay per shape, not maximum across all workers or epochs",
+  "rows": [
+    {
+      "n": 12,
+      "L": 96,
+      "shape": [
+        2,
+        1,
+        1
+      ],
+      "owners_mean": 864,
+      "ghost_per_owner": 0.5162037037037037,
+      "max_included": 1311,
+      "largest_tile_domain": 1,
+      "largest_tile_rss": {
+        "baseline_mib": 122.140625,
+        "peak_mib": 123.6328125
+      },
+      "static_pairs_sum": 19591,
+      "payload_bytes": 327328
+    },
+    {
+      "n": 24,
+      "L": 192,
+      "shape": [
+        2,
+        1,
+        1
+      ],
+      "owners_mean": 6912,
+      "ghost_per_owner": 0.2582465277777778,
+      "max_included": 8698,
+      "largest_tile_domain": 0,
+      "largest_tile_rss": {
+        "baseline_mib": 124.015625,
+        "peak_mib": 134.2578125
+      },
+      "static_pairs_sum": 131005,
+      "payload_bytes": 2304816
+    },
+    {
+      "n": 24,
+      "L": 192,
+      "shape": [
+        4,
+        1,
+        1
+      ],
+      "owners_mean": 3456,
+      "ghost_per_owner": 0.5156973379629629,
+      "max_included": 5268,
+      "largest_tile_domain": 2,
+      "largest_tile_rss": {
+        "baseline_mib": 124.890625,
+        "peak_mib": 129.7265625
+      },
+      "static_pairs_sum": 153347,
+      "payload_bytes": 2618008
+    },
+    {
+      "n": 24,
+      "L": 192,
+      "shape": [
+        8,
+        1,
+        1
+      ],
+      "owners_mean": 1728,
+      "ghost_per_owner": 1.0326967592592593,
+      "max_included": 3554,
+      "largest_tile_domain": 3,
+      "largest_tile_rss": {
+        "baseline_mib": 124.890625,
+        "peak_mib": 127.265625
+      },
+      "static_pairs_sum": 198639,
+      "payload_bytes": 3246944
+    },
+    {
+      "n": 24,
+      "L": 192,
+      "shape": [
+        2,
+        2,
+        1
+      ],
+      "owners_mean": 3456,
+      "ghost_per_owner": 0.5799334490740741,
+      "max_included": 5464,
+      "largest_tile_domain": 2,
+      "largest_tile_rss": {
+        "baseline_mib": 124.890625,
+        "peak_mib": 129.81640625
+      },
+      "static_pairs_sum": 157709,
+      "payload_bytes": 2696152
+    },
+    {
+      "n": 24,
+      "L": 192,
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "owners_mean": 1728,
+      "ghost_per_owner": 0.9877748842592593,
+      "max_included": 3445,
+      "largest_tile_domain": 4,
+      "largest_tile_rss": {
+        "baseline_mib": 124.890625,
+        "peak_mib": 126.85546875
+      },
+      "static_pairs_sum": 190604,
+      "payload_bytes": 3192296
+    },
+    {
+      "n": 24,
+      "L": 192,
+      "shape": [
+        4,
+        2,
+        2
+      ],
+      "owners_mean": 864,
+      "ghost_per_owner": 1.3955439814814814,
+      "max_included": 2103,
+      "largest_tile_domain": 8,
+      "largest_tile_rss": {
+        "baseline_mib": 125.140625,
+        "peak_mib": 125.140625
+      },
+      "static_pairs_sum": 223189,
+      "payload_bytes": 3688352
+    }
+  ]
+}
