@@ -32,7 +32,7 @@ def preflight():
 
 
 def field_metrics(states,reference,a,c):
-    return [dict(a=float(t),**compare(State(*s,t),State(*r,t),c))
+    return [dict(a=float(t),peculiar_velocity_rms_km_s=float(100/t*np.sqrt(np.mean(np.sum((s[1]-r[1])**2,axis=1)))),**compare(State(*s,t),State(*r,t),c))
             for s,r,t in zip(states,reference,a,strict=True)]
 
 
@@ -41,7 +41,7 @@ def field_gates(rows,c):
                 power=max(abs(v-1) for r in rows for v in r['power_ratio'][:c.particles//4])<.02)
 
 
-def norm_errors(delta,ref,x,c,shape):
+def norm_errors(delta,ref,x,c,shape,profiles=None):
     d=np.linalg.norm(delta,axis=1)
     scale=np.sqrt(np.mean(np.sum(ref**2,axis=1)))
     assert np.isfinite(scale) and scale>0
@@ -49,6 +49,9 @@ def norm_errors(delta,ref,x,c,shape):
     axes=[j for j,s in enumerate(shape) if s>1]
     distance=np.min(np.abs((x[:,axes]+width[axes]/2)%width[axes]-width[axes]/2),axis=1)
     bins=[d[(distance>=lo)&(distance<hi)] for lo,hi in ((0,2),(2,6),(6,c.box))]
+    if profiles is not None:
+        profiles.extend(dict(low=lo,high=hi,count=len(z),rms=float(np.sqrt(np.mean(z*z))/scale))
+                        for lo,hi,z in zip((0,2,6),(2,6,c.box),bins) if len(z))
     return [float(np.sqrt(np.mean(d*d))/scale),float(d.max()/scale),
             float(max(np.sqrt(np.mean(z*z))/scale for z in bins if len(z)))]
 
@@ -140,7 +143,8 @@ def physical_checks(c,data,shape):
                 xx[own],g[own]=trace[t]
             target=oracle.force(xx)
             actual=op.pm.evaluate(xx)[0]+g
-            sampled.append(dict(a=t,errors=norm_errors(actual-target,target,xx,c,shape)))
+            bins=[]
+            sampled.append(dict(a=t,errors=norm_errors(actual-target,target,xx,c,shape,bins),bins=bins))
     return worst.tolist(),sampled
 
 
