@@ -1,3 +1,9 @@
+# Phase 3H · cosmological campaign in progress
+
+Preflight passed on the project Mac with CAMB 2.0.5 and FINUFFT 2.6.0. The independently generated 192 Mpc/h spectrum starts at k=0.0163625 h/Mpc. Seed 42 completed its 1024-step target-box reference; the 2048-step refinement is running. The 96 Mpc/h development weak-control trajectory passed all nine recorded research gates, with z=0 density correlation 0.9999970, worst momentum drift 1.06e-7 and 41.94 MB modeled payload. The large-box and holdout conclusions are pending. [Weak-control raw evidence](cosmological/raw/n12-seed42/slab2/)
+
+## Historical partial implementation
+
 # Phase 3H · partial implementation and local controls
 
 **INCOMPLETE / research only.** This branch adds a full-history runner, verifier and diagnostics. They have not been executed together in the target repository environment. No Phase 3H cosmological acceptance is asserted. The existing engine, main and portal are unchanged.
