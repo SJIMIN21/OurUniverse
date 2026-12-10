@@ -1,7 +1,6 @@
 """Export compact measurements and plots from completed cosmological runs."""
 import argparse
 import gzip
-import io
 import json
 from pathlib import Path
 import shutil
@@ -64,6 +63,9 @@ def export(root,out):
                 **cost,actual_wall_s=read(case/'wall.json')['wall_seconds'],max_worker_rss_mib=rss,
                 mean_pairs_per_worker_interval=cost['total_pair_evaluations']/(k*OUTER),
                 peak_pairs_per_worker_interval=max(w['pairs'] for w in workers),
+                maximum_worker_history_pairs=max(sum(w['pairs'] for w in workers if w['domain']==j) for j in range(k)),
+                maximum_worker_history_compute_s=max(sum(w['tile_seconds'] for w in workers if w['domain']==j) for j in range(k)),
+                mean_worker_history_compute_s=sum(w['tile_seconds'] for w in workers)/k,
                 migration_events=sum(moved),migrations_per_interval=moved,final=ac['series'][-1],
                 max_momentum=ac['max_momentum'],force_errors=ac['force_errors']))
             if n==24 and name=='slab2':
@@ -112,6 +114,7 @@ def export(root,out):
             small=next(v for v in relevant if v['n']==12 and v['layout']=='slab2')
             row['weak_ideal_efficiency']=small['ideal_parallel_compute_estimate_s']/row['ideal_parallel_compute_estimate_s']
             row['weak_accuracy_comparable']=small['passed'] and row['passed']
+            row['weak_observed_serial_wall_ratio']=small['actual_wall_s']/row['actual_wall_s']
     (out/'scaling.json').write_text(json.dumps(tables,indent=2)+'\n')
     fig,axes=plt.subplots(2,2,figsize=(12,8))
     for seed in (42,316927):
@@ -123,6 +126,23 @@ def export(root,out):
             ax.legend()
     fig.tight_layout()
     fig.savefig(out/'scaling.png')
+    plt.close(fig)
+    fig,axes=plt.subplots(1,2,figsize=(12,4),sharey=True)
+    for seed,ax in zip((42,316927),axes):
+        for r in tables:
+            if r['n']!=24 or r['seed']!=seed:
+                continue
+            src=sorted((root/f'n24-seed{seed}'/r['layout']).glob('acceptance-*.json'))[-1]
+            samples=read(src)['physical_samples']
+            peaks=[max((v['rms'] for sample in samples for v in sample.get('bins',[]) if v['low']==lo),default=np.nan)
+                   for lo in (0,2,6)]
+            ax.semilogy(['0–2','2–6','≥6'],peaks,'.-',label=r['layout'])
+        ax.axhline(.02,color='k',ls=':')
+        ax.set(title=f'Seed {seed}',xlabel='Distance to nearest partition face [Mpc/h]',
+               ylabel='Maximum sampled bin RMS / reference RMS')
+        ax.legend(fontsize=7)
+    fig.tight_layout()
+    fig.savefig(out/'boundary.png')
     plt.close(fig)
     shutil.copyfile(root/'environment.json',out/'environment.json')
 

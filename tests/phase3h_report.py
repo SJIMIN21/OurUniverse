@@ -36,6 +36,9 @@ def report(root,out):
         checks=sorted(path.glob('convergence-*.json'))
         if not checks:
             continue
+        for attempt in checks[:-1]:
+            initial_check=read(attempt)
+            lines.append(f"- {path.name} first refinement ({attempt.stem}): gates {initial_check['gates']}, minimum density correlation {min(row['density_r'] for row in initial_check['rows']):.9f}.")
         m=read(checks[-1])
         lines.append(f"- {path.name}: k range {table[0,0]:.5g}–{table[-1,0]:.5g} h/Mpc, IC SHA-256 `{meta['ic_sha256']}`. {checks[-1].stem}, gates {m['gates']}; z=0 correlation {m['rows'][-1]['density_r']:.8f}, LI {100*m['li'][0]:.4f}% and {100*m['li'][1]:.4f}%.")
     lines+=['','## Work reduction and weak scaling','']
@@ -46,6 +49,12 @@ def report(root,out):
         two=next(r for r in large if r['layout']=='slab2')
         mem=read(root/f'n24-seed{seed}/slab2/full-source-memory.json')['max_sampled_worker_rss_mib']
         lines.append(f"- Seed {seed}: full-source short-force worker replay peaked at {mem:.1f} MiB versus {two['max_sampled_worker_rss_mib']:.1f} MiB for the largest sampled 2-slab worker. These are upper observed samples of short-only tasks. The full-source worker allocated no global FFT.")
+        qualified=[r for r in large if r['passed']]
+        if two['passed'] and qualified:
+            best=min(qualified,key=lambda r:r['maximum_worker_history_compute_s'])
+            lines.append(f"- Among passed layouts, {best['layout']} achieved the lowest busiest-worker compute time, {best['maximum_worker_history_compute_s']:.2f} s versus {two['maximum_worker_history_compute_s']:.2f} s with two slabs. Sampled RSS was {best['max_sampled_worker_rss_mib']:.1f} vs {two['max_sampled_worker_rss_mib']:.1f} MiB, and total payload was {best['total_payload_bytes']/1e6:.1f} vs {two['total_payload_bytes']/1e6:.1f} MB. Maximum worker history pair counts were {best['maximum_worker_history_pairs']:,} vs {two['maximum_worker_history_pairs']:,}.")
+        else:
+            lines.append("- No accuracy-qualified reduction versus two slabs can be established for this seed from the observed runs.")
         for r in large:
             if r['layout']=='weak16':
                 lines.append(f"- Weak scaling, seed {seed}: ideal E=Tsmall/Tlarge={r['weak_ideal_efficiency']:.3f}. Accuracy-qualified: {r['weak_accuracy_comparable']}. Both layouts average 864 owners per worker; transverse faces become ghost boundaries in the larger run.")
@@ -67,7 +76,7 @@ def report(root,out):
         '```bash','export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1','DATA="$HOME/OU-data/phase-3h"',
         '.venv/bin/python -m tests.phase3h_campaign "$DATA"',
         '.venv/bin/python -m tests.phase3h_report "$DATA" results/phase-3h/cosmological','```',
-        '','[Raw metrics](cosmological/raw/) · [Scaling data](cosmological/scaling.json) · [Development density, P(k), momentum and boundary errors](cosmological/physics-42.png) · [Holdout figures](cosmological/physics-316927.png) · [Performance figures](cosmological/scaling.png)',
+        '','[Raw metrics](cosmological/raw/) · [Scaling data](cosmological/scaling.json) · [Development density, P(k), momentum and boundary errors](cosmological/physics-42.png) · [Holdout figures](cosmological/physics-316927.png) · [Performance figures](cosmological/scaling.png) · [Distance-binned force errors](cosmological/boundary.png)',
         '','The historical synthetic report is preserved at commit 0a4b3ae. No large simulation arrays are stored in Git.']
     (out.parent/'report.md').write_text('\n'.join(lines)+'\n')
 
