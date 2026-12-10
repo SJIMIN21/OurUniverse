@@ -26,7 +26,7 @@ def report(root,out):
         '|---:|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|']
     for r in rows:
         eff=f"{r['strong_ideal_efficiency_vs_two']:.3f}" if r['strong_accuracy_comparable'] else 'unqualified'
-        lines.append(f"|{8*r['n']}|{r['seed']}|{r['layout']}|{r['ghost_per_owner']:.3f}|{r['max_sampled_worker_rss_mib']:.1f}|{r['mean_pairs_per_worker_interval']:.0f}|{r['coordinator_seconds']:.1f}|{r['max_imbalance']:.2f}|{r['total_payload_bytes']/1e6:.1f}|{r['actual_wall_s']:.1f}|{r['ideal_parallel_compute_estimate_s']:.1f}|{eff}|")
+        lines.append(f"|{8*r['n']}|{r['seed']}|{r['layout']}|{r['ghost_per_owner']:.3f}|{r['max_worker_rss_mib']:.1f}|{r['mean_pairs_per_worker_interval']:.0f}|{r['coordinator_seconds']:.1f}|{r['max_imbalance']:.2f}|{r['total_payload_bytes']/1e6:.1f}|{r['actual_wall_s']:.1f}|{r['ideal_parallel_compute_estimate_s']:.1f}|{eff}|")
     lines+=['','¹ E(P)=2Tideal(2)/(P Tideal(P)). Tideal is the sum of the slowest worker per interval plus coordinator. Measured wall includes sequential execution, instrumentation, energy diagnostics and writing raw states. Pair counts include rejected trials. The model deducts diagnostic neighbor-count time from tile times. No workers crossed a network. Payload is modeled at 88 bytes per included input and 56 per returned owner. RSS measures fresh processes at three epochs, including interpreter overhead. Migration counts are changes of the canonical owner between adjacent global endpoints; intervening crossings that return to the original domain are unobservable.',
         '','## Physical range, independent ICs and reference convergence','']
     import numpy as np
@@ -48,11 +48,11 @@ def report(root,out):
             continue
         two=next(r for r in large if r['layout']=='slab2')
         mem=read(root/f'n24-seed{seed}/slab2/full-source-memory.json')['max_sampled_worker_rss_mib']
-        lines.append(f"- Seed {seed}: full-source short-force worker replay peaked at {mem:.1f} MiB versus {two['max_sampled_worker_rss_mib']:.1f} MiB for the largest sampled 2-slab worker. These are upper observed samples of short-only tasks. The full-source worker allocated no global FFT.")
+        lines.append(f"- Seed {seed}: full-source short-force worker replay peaked at {mem:.1f} MiB versus {two['max_worker_rss_mib']:.1f} MiB for the largest sampled 2-slab worker. These are upper observed samples of short-only tasks. The full-source worker allocated no global FFT.")
         qualified=[r for r in large if r['passed']]
         if two['passed'] and qualified:
             best=min(qualified,key=lambda r:r['maximum_worker_history_compute_s'])
-            lines.append(f"- Among passed layouts, {best['layout']} achieved the lowest busiest-worker compute time, {best['maximum_worker_history_compute_s']:.2f} s versus {two['maximum_worker_history_compute_s']:.2f} s with two slabs. Sampled RSS was {best['max_sampled_worker_rss_mib']:.1f} vs {two['max_sampled_worker_rss_mib']:.1f} MiB, and total payload was {best['total_payload_bytes']/1e6:.1f} vs {two['total_payload_bytes']/1e6:.1f} MB. Maximum worker history pair counts were {best['maximum_worker_history_pairs']:,} vs {two['maximum_worker_history_pairs']:,}.")
+            lines.append(f"- Among passed layouts, {best['layout']} achieved the lowest busiest-worker compute time, {best['maximum_worker_history_compute_s']:.2f} s versus {two['maximum_worker_history_compute_s']:.2f} s with two slabs. Sampled RSS was {best['max_worker_rss_mib']:.1f} vs {two['max_worker_rss_mib']:.1f} MiB, and total payload was {best['total_payload_bytes']/1e6:.1f} vs {two['total_payload_bytes']/1e6:.1f} MB. Maximum worker history pair counts were {best['maximum_worker_history_pairs']:,} vs {two['maximum_worker_history_pairs']:,}.")
         else:
             lines.append("- No accuracy-qualified reduction versus two slabs can be established for this seed from the observed runs.")
         for r in large:
