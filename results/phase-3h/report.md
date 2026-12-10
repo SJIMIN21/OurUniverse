@@ -1,6 +1,6 @@
 # Phase 3H · cosmological campaign in progress
 
-Preflight passed on the project Mac with CAMB 2.0.5 and FINUFFT 2.6.0. The independently generated 192 Mpc/h spectrum starts at k=0.0163625 h/Mpc. Seed 42 completed its 1024-step target-box reference; the 2048-step refinement is running. The 96 Mpc/h development weak-control trajectory passed all nine recorded research gates, with z=0 density correlation 0.9999970, worst momentum drift 1.06e-7 and 41.94 MB modeled payload. The large-box and holdout conclusions are pending. [Weak-control raw evidence](cosmological/raw/n12-seed42/slab2/)
+Preflight passed on the project Mac with CAMB 2.0.5 and FINUFFT 2.6.0. The independently generated 192 Mpc/h spectrum starts at k=0.0163625 h/Mpc. Seed 42 completed its 1024- and 2048-step target-box references. The z=0 density correlation was 0.9989882902, below the strict >0.999 threshold. Power and LI passed. A 4096-step reference is running under the unchanged protocol. Target-box regional integration is gated on this independent refinement. The 96 Mpc/h development weak-control trajectory passed all nine recorded research gates, with z=0 density correlation 0.9999970, worst momentum drift 1.06e-7 and 41.94 MB modeled payload. The large-box and holdout conclusions are pending. [Weak-control raw evidence](cosmological/raw/n12-seed42/slab2/)
 
 ## Historical partial implementation
 
